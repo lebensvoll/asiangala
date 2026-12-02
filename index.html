@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Asian Gala Padel — 13–20 Dec 2026</title>
+<meta name="description" content="Live schedule, draw and results · Amateur, Advanced, Pro · 13–20 Dec 2026">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tatler-base.css?v=20261202o">
+<link rel="stylesheet" href="app.css?v=20261202o">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-row">
+      <div class="brand">
+        <img class="brand-logo" src="logo.png" alt="Asian Gala" width="84" height="74">
+        <div class="brand-text">
+          <h1 class="brand-title">Asian Gala</h1>
+          <p class="brand-sub"><b class="nowrap">13&ndash;20 Dec 2026</b><span class="sep" aria-hidden="true">&#x2715;</span><span class="nowrap red-grad">Amateur &middot; Advanced &middot; Pro</span></p>
+        </div>
+      </div>
+      <div class="topbar-controls">
+        <div class="view-toggle">
+          <button data-view="web">Web</button>
+          <button data-view="mobile">Mobile</button>
+        </div>
+      </div>
+    </div>
+    <nav class="tabs">
+      <button class="tab-btn" data-tab="champions">Champions</button>
+      <button class="tab-btn active" data-tab="schedule">Schedule</button>
+      <button class="tab-btn" data-tab="draw">Draw</button>
+      <button class="tab-btn" data-tab="teams">Teams</button>
+      <button class="tab-btn" data-tab="format">Format</button>
+    </nav>
+  </div>
+</header>
+
+<main class="app-shell">
+  <div class="filter-bar">
+    <div class="filter-group" id="levelFilter">
+      <span class="filter-label">Level</span>
+      <button class="pill-btn active" data-levelf="All">All</button>
+      <button class="pill-btn" data-levelf="Amateur">Amateur</button>
+      <button class="pill-btn" data-levelf="Advanced">Advanced</button>
+      <button class="pill-btn" data-levelf="Pro">Pro</button>
+    </div>
+    <div class="filter-group" id="categoryFilter">
+      <span class="filter-label">Category</span>
+      <button class="pill-btn active" data-catf="All">All</button>
+      <button class="pill-btn" data-catf="Men">Men</button>
+      <button class="pill-btn" data-catf="Women">Women</button>
+    </div>
+  </div>
+  <div class="data-note" id="dataNote"></div>
+
+  <section class="panel" id="panel-champions"><div id="championsContent"></div></section>
+  <section class="panel active" id="panel-schedule">
+    <input class="search-box" id="matchSearch" placeholder="Search a player, court or match (AM-12, PR-FM)&hellip;">
+    <div id="scheduleList"></div>
+  </section>
+  <section class="panel" id="panel-draw"><div id="drawContent"></div></section>
+  <section class="panel" id="panel-teams">
+    <input class="search-box" id="teamSearch" placeholder="Search a player by name&hellip;">
+    <div id="teamsList"></div>
+  </section>
+  <section class="panel" id="panel-format"><div id="formatContent"></div></section>
+
+  <p class="footnote">Asian Gala Padel &middot; Amateur &middot; Advanced &middot; Pro<br><span class="nowrap">13&ndash;20 Dec 2026</span></p>
+  <p class="credit">Organised by Asian Gala with Royal Padel and Padel Sport Association</p>
+  <p class="credit"><a class="credit-link" href="https://instagram.com/olegprachuk" target="_blank" rel="noopener">Developed by Oleg Prachuk</a></p>
+</main>
+
+<div class="side-overlay" id="drawerOverlay"></div>
+<div class="side-panel" id="drawer">
+  <div class="side-head"><button class="side-close" id="drawerClose">&times;</button><h3 id="drawerTitle">Pair</h3><p id="drawerSub"></p></div>
+  <div class="side-body" id="drawerBody"></div>
+</div>
+<div class="side-overlay" id="matchDrawerOverlay"></div>
+<div class="side-panel" id="matchDrawer">
+  <div class="side-head">
+    <button class="side-close" id="matchDrawerClose">&times;</button>
+    <h3 id="mdMatchTitle">Match</h3>
+    <div class="md-meta"><span class="md-num" id="mdNum"></span><span class="status-pill" id="mdStatus"></span></div>
+    <p id="mdTime"></p>
+  </div>
+  <div class="side-body"><div id="mdBody"></div></div>
+</div>
+<script src="data-seed.js?v=20261202o"></script>
+<script src="app.js?v=20261202o"></script>
+</body>
+</html>

@@ -1,0 +1,410 @@
+/* =====================================================================
+   ASIAN GALA — main tournament (13–20 Dec 2026) · shared app code
+   Same layout and look as ASIAN GALA TH (Tatler markup, tatler-base.css + app.css).
+   Levels Amateur / Advanced / Pro × Men / Women, single elimination.
+   ===================================================================== */
+const CONFIG = {
+  SHEET_ID: '1WqjBEo4so3SvjZ3XSQpkP2OOyYhlZBSPEyUvyAB9RNI',   // Google Sheet «ASIAN GALA MAIN»
+  refreshMs: 30000,
+  timeZone: 'Asia/Bangkok',
+  start: new Date('2026-12-13T10:00:00+07:00'),
+  end: new Date('2026-12-20T19:00:00+07:00'),
+  startLabel: 'Sun 13 Dec 2026, 10:00 (Bangkok)',
+};
+const TABS = { teams: '1_teams', matches: '2_matches', rules: '3_rules' };
+const TAB_KEY = { teams: 'Team ID', matches: 'Match ID', rules: 'Parameter' };
+const LEVELS = ['Amateur', 'Advanced', 'Pro'];
+const CATS = ['Men', 'Women'];
+const LEVEL_TIER = { Pro: 'gold', Advanced: 'silver', Amateur: 'bronze' };
+const ROUND_ORDER = ['R1', 'R2', 'QF', 'SF', 'F'];
+const ROUND_NAME = { R1: 'Round 1', R2: 'Round 2', QF: 'Quarter-final', SF: 'Semi-final', F: 'Final' };
+const ROUND_SHORT = { R1: 'Round 1', R2: 'Round 2', QF: 'QF', SF: 'SF', F: 'Final' };
+const ROUND_PLURAL = { R1: 'Round 1', R2: 'Round 2', QF: 'Quarter-finals', SF: 'Semi-finals', F: 'Final' };
+
+// Scoring per stage (from the ASIAN GALA DRAWS rules)
+function formatOf(m) {
+  if (m.round === 'F') return { sets: 3, games: 6, decider: 'set', label: 'Best of 3 sets · TB to 7 at 6-6' };
+  if (m.level === 'Pro' && m.round === 'SF') return m.category === 'Men'
+    ? { sets: 3, games: 6, decider: 'set', label: 'Best of 3 sets · TB to 7 at 6-6' }
+    : { sets: 3, games: 6, decider: 'mtb', tb: 10, label: '2 sets · 10-pt match TB at 1-1' };
+  if (m.level === 'Pro') return { sets: 1, games: 9, label: '1 set to 9 games' };
+  return { sets: 1, games: 9, label: 'Superset: 1 set to 9' };
+}
+
+const AG = window.AG = {
+  CONFIG, TABS, ROUND_NAME, formatOf,
+  APP: { teams: [], matches: [], rules: [], live: false, source: 'seed' },
+  FILTER: { level: 'All', cat: 'All' },
+  loadRaw: null, getOverrides: () => ({}), onMatchClick: null, decorateCard: null, afterInit: null, afterRefresh: null,
+};
+
+// ---------------------------------------------------------------- utils
+const esc = s => (s == null ? '' : String(s)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const num = v => { if (v == null || String(v).trim() === '') return null; const n = parseFloat(v); return isNaN(n) ? null : n; };
+const str = v => v == null ? '' : String(v).trim();
+function parseCSV(text) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true; else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n') { row.push(f); rows.push(row); row = []; f = ''; } else if (c !== '\r') f += c;
+  }
+  if (f.length || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+function rowsToObjects(rows, key) {
+  if (!rows || !rows.length) return [];
+  const hi = rows.findIndex(r => r && r.some(c => str(c) === key)); if (hi < 0) return [];
+  const head = rows[hi].map(str);
+  return rows.slice(hi + 1).filter(r => r && r.some(c => str(c) !== '')).map(r => { const o = {}; head.forEach((h, i) => { if (h) o[h] = r[i]; }); return o; });
+}
+const bkkDate = d => d.toLocaleDateString('en-CA', { timeZone: CONFIG.timeZone });
+const bkkTime = d => d.toLocaleTimeString('en-GB', { timeZone: CONFIG.timeZone, hour12: false });
+const dayLabel = ds => { const d = new Date(ds + 'T12:00:00'); return isNaN(d) ? ds : d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); };
+const shortDay = ds => { const d = new Date(ds + 'T12:00:00'); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { weekday: 'short' }); };
+function normTime(t) { t = str(t); const m = t.match(/^(\d{1,2}):(\d{2})/); return m ? m[1].padStart(2, '0') + ':' + m[2] : t; }
+function normDate(d) { d = str(d); if (/^\d{4}-\d{2}-\d{2}/.test(d)) return d.slice(0, 10); const m = d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : d; }
+const courtNo = c => { const m = str(c).match(/(\d+)/); return m ? +m[1] : 0; };
+const passes = (level, cat) => (AG.FILTER.level === 'All' || AG.FILTER.level === level) && (AG.FILTER.cat === 'All' || AG.FILTER.cat === cat);
+const timeSort = (a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start) || courtNo(a.court) - courtNo(b.court);
+const buckets = () => LEVELS.flatMap(l => CATS.map(c => ({ level: l, category: c }))).filter(b => passes(b.level, b.category));
+AG.util = { esc, num, str, dayLabel, shortDay, normTime, normDate, bkkDate, bkkTime };
+
+// ---------------------------------------------------------------- loading
+const gvizUrl = tab => `https://docs.google.com/spreadsheets/d/${CONFIG.SHEET_ID}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(tab)}&_=${Date.now()}`;
+async function loadRawFromGviz() {
+  const keys = Object.keys(TABS);
+  const texts = await Promise.all(keys.map(k => fetch(gvizUrl(TABS[k]), { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })));
+  const raw = {}; keys.forEach((k, i) => { raw[k] = parseCSV(texts[i]); }); return raw;
+}
+AG.loadRawFromGviz = loadRawFromGviz;
+async function loadData() {
+  let raw = null, source = 'seed';
+  try {
+    if (AG.loadRaw) { raw = await AG.loadRaw(); source = raw && raw.__source || 'custom'; }
+    else if (CONFIG.SHEET_ID) { raw = await loadRawFromGviz(); source = 'sheet'; }
+  } catch (e) { console.warn('[AG] live load failed, using built-in data', e); raw = null; }
+  if (raw && !rowsToObjects(raw.matches, TAB_KEY.matches).length) raw = null;
+  if (!raw) { raw = window.AG_SEED; source = 'seed'; }
+  AG.lastRaw = raw; buildModel(raw); AG.APP.source = source; AG.APP.live = source !== 'seed';
+}
+
+// ---------------------------------------------------------------- model
+const SCORE_KEYS = [['S1 T1', 'S1 T2'], ['S2 T1', 'S2 T2'], ['S3 T1', 'S3 T2']];
+function buildModel(raw) {
+  const A = AG.APP, ov = AG.getOverrides() || {};
+  A.teams = rowsToObjects(raw.teams, TAB_KEY.teams).map(o => {
+    const p1 = str(o['Player 1']), p2 = str(o['Player 2']), pos = str(o['Draw position']);
+    const named = !!(p1 || p2);
+    return { id: str(o['Team ID']), level: str(o['Level']), category: str(o['Category']), pos, seed: str(o['Seed']),
+      p1, p2, named, name: named ? [p1, p2].filter(Boolean).join(' / ') : `Pair ${pos}`, status: str(o['Status']), note: str(o['Note']) };
+  });
+  A.teamById = {}; A.teams.forEach(t => { A.teamById[t.id] = t; });
+  A.matches = rowsToObjects(raw.matches, TAB_KEY.matches).map(o => {
+    const id = str(o['Match ID']); if (ov[id]) o = Object.assign({}, o, ov[id]);
+    const m = { row: o, id, num: str(o['Match #']), level: str(o['Level']), category: str(o['Category']), round: str(o['Round']),
+      date: normDate(o['Date']), start: normTime(o['Start']), end: normTime(o['End']), court: str(o['Court']),
+      t1id: str(o['Team 1 ID']), t2id: str(o['Team 2 ID']), src1: str(o['Team 1 Source']), src2: str(o['Team 2 Source']),
+      sets: SCORE_KEYS.map(([a, b]) => ({ a: num(o[a]), b: num(o[b]) })), tb: { a: num(o['TB T1']), b: num(o['TB T2']) },
+      statusRaw: str(o['Status']), winnerRaw: num(o['Winner']), note: str(o['Note']) };
+    m.fmt = formatOf(m); return m;
+  });
+  A.matches.sort(timeSort);
+  A.matchById = {}; A.matches.forEach(m => { A.matchById[m.id] = m; });
+  A.rules = rowsToObjects(raw.rules, TAB_KEY.rules).map(o => ({ param: str(o['Parameter']), value: str(o['Value']) }));
+  ROUND_ORDER.forEach(r => A.matches.filter(m => m.round === r).forEach(m => { m.side1 = side(m.t1id, m.src1); m.side2 = side(m.t2id, m.src2); evaluate(m); }));
+}
+function side(id, src) {
+  const A = AG.APP;
+  if (id) return { team: A.teamById[id] || null, label: A.teamById[id] ? A.teamById[id].name : id, manual: true, src };
+  const mm = src.match(/^(Winner|Loser) ([A-Z]{2}-[A-Z0-9]+)$/i);
+  if (mm) {
+    const f = A.matchById[mm[2].toUpperCase()];
+    if (f && f.finished) { const w = f.winnerSide === 1 ? f.side1 : f.side2, l = f.winnerSide === 1 ? f.side2 : f.side1; const s = mm[1].toLowerCase() === 'winner' ? w : l; return { team: s.team, label: s.label, manual: false, src }; }
+    return { team: null, label: `${mm[1]} ${mm[2].toUpperCase()}`, manual: false, src };
+  }
+  return { team: null, label: src || 'TBD', manual: false, src };
+}
+// Set to 6: 6-0…6-4, 7-5, 7-6 (TB at 6-6). Set to 9: 9-0…9-7, 9-8 (TB at 8-8).
+function setWinner(s, g) {
+  if (s.a == null || s.b == null || s.a === s.b) return 0;
+  const hi = Math.max(s.a, s.b), lo = Math.min(s.a, s.b);
+  const done = g === 6 ? (hi === 6 && lo <= 4) || (hi === 7 && (lo === 5 || lo === 6)) : (hi === g && lo <= g - 1);
+  return done ? (s.a > s.b ? 1 : 2) : 0;
+}
+function tbWinner(t, to) { if (t.a == null || t.b == null) return 0; return Math.max(t.a, t.b) >= to && Math.abs(t.a - t.b) >= 2 ? (t.a > t.b ? 1 : 2) : 0; }
+function scoreResult(m, fmt) {
+  fmt = fmt || m.fmt;
+  const used = fmt.sets === 1 ? m.sets.slice(0, 1) : fmt.decider === 'mtb' ? m.sets.slice(0, 2) : m.sets;
+  const any = used.some(s => s.a != null || s.b != null) || (fmt.decider === 'mtb' && (m.tb.a != null || m.tb.b != null));
+  const w = used.map(s => setWinner(s, fmt.games));
+  let s1 = w.filter(x => x === 1).length, s2 = w.filter(x => x === 2).length;
+  if (fmt.sets === 1) return { any, side: w[0] || 0, complete: !!w[0], needTb: false, needS3: false };
+  const level = (fmt.decider === 'mtb' ? w[0] && w[1] : w[0] && w[1]) && s1 === 1 && s2 === 1;
+  if (fmt.decider === 'mtb' && level) { const t = tbWinner(m.tb, fmt.tb || 10); if (t === 1) s1++; if (t === 2) s2++; }
+  const sideW = s1 >= 2 ? 1 : s2 >= 2 ? 2 : 0;
+  return { any, side: sideW, complete: !!sideW, needTb: fmt.decider === 'mtb' && level, needS3: fmt.decider === 'set' && level };
+}
+function evaluate(m) {
+  const r = scoreResult(m), raw = m.statusRaw; m.scored = r.any;
+  if (raw === 'Walkover') { m.status = 'Walkover'; m.winnerSide = m.winnerRaw === 1 || m.winnerRaw === 2 ? m.winnerRaw : 0; }
+  else if (r.complete) { m.status = 'Completed'; m.winnerSide = r.side; }
+  else if (raw === 'Completed') { m.status = 'Completed'; m.winnerSide = m.winnerRaw || 0; }
+  else if (r.any || raw === 'In Progress') { m.status = 'In Progress'; m.winnerSide = 0; }
+  else { m.status = 'Scheduled'; m.winnerSide = 0; }
+  m.finished = (m.status === 'Completed' || m.status === 'Walkover') && !!m.winnerSide;
+}
+AG.scoreResult = scoreResult; AG.buildModel = buildModel;
+
+// ---------------------------------------------------------------- card (Tatler markup)
+function sideLines(s) {
+  if (!s.team) return `<span class="tbd">${esc(s.label)}</span>`;
+  const t = s.team;
+  if (!t.named) return `<span class="tbd">${esc(t.name)}${t.seed ? ' · seed' : ''}</span>`;
+  return `<span>${esc(t.p1)}</span>${t.p2 ? `<span>${esc(t.p2)}</span>` : ''}`;
+}
+function scoreCells(m, k) {
+  const out = [];
+  m.sets.forEach(s => { if (s.a == null && s.b == null) return; const v = k === 1 ? s.a : s.b; out.push(`<span class="sb-set">${v != null ? v : '-'}</span>`); });
+  if (m.tb.a != null || m.tb.b != null) { const v = k === 1 ? m.tb.a : m.tb.b; out.push(`<span class="sb-set sb-stb"><small>TB</small>${v != null ? v : '-'}</span>`); }
+  return out.join('');
+}
+const stageLabel = m => `${m.level} ${m.category} · ${ROUND_NAME[m.round] || m.round}`;
+AG.stageLabel = stageLabel;
+function statusLabel(m) {
+  if (m.status === 'In Progress') return 'On court';
+  if (m.status === 'Walkover') return 'WO';
+  if (m.status === 'Completed') return 'Completed';
+  if (AG.APP.nextIds && AG.APP.nextIds.has(m.id)) return 'Up next';
+  return '';
+}
+function matchCardHtml(m, opts) {
+  opts = opts || {};
+  const live = m.status === 'In Progress', done = m.finished, next = !live && AG.APP.nextIds && AG.APP.nextIds.has(m.id);
+  const lbl = statusLabel(m), sc = m.status === 'Walkover' ? 'Walkover' : next ? 'Next' : m.status.replace(/\s+/g, '');
+  const w1 = done && m.winnerSide === 1, w2 = done && m.winnerSide === 2, wo = m.status === 'Walkover';
+  const extra = AG.decorateCard ? AG.decorateCard(m) : '';
+  const tag = opts.full ? stageLabel(m) : `${m.level} · ${ROUND_SHORT[m.round] || m.round}`;
+  const timeHtml = `<span class="match-start"><small>${opts.showDay ? esc(shortDay(m.date)) + ' · ' : ''}${esc(m.court)}</small>${esc(m.start)}</span>`;
+  return `
+    <div class="match-card ${m.category} ${live ? 'live' : ''} ${done ? 'completed' : ''} ${next ? 'next' : ''} ${extra}" data-mid="${esc(m.id)}">
+      <div class="match-card-top">
+        <span class="match-num">${esc(m.id)}</span>
+        <span class="match-tag">${esc(tag)}</span>
+        <span class="card-right">${lbl ? `<span class="status-pill ${sc}">${esc(lbl)}</span>` : ''}${timeHtml}</span>
+      </div>
+      <div class="scoreboard">
+        <div class="sb-row ${w1 ? 'winner' : done ? 'loser' : ''}"><div class="sb-names">${sideLines(m.side1)}</div><div class="sb-sets">${wo ? (w1 ? '<span class="sb-set">WO</span>' : '') : scoreCells(m, 1)}</div></div>
+        <div class="sb-row ${w2 ? 'winner' : done ? 'loser' : ''}"><div class="sb-names">${sideLines(m.side2)}</div><div class="sb-sets">${wo ? (w2 ? '<span class="sb-set">WO</span>' : '') : scoreCells(m, 2)}</div></div>
+      </div>
+    </div>`;
+}
+AG.matchCardHtml = matchCardHtml;
+
+// ---------------------------------------------------------------- status note
+let clockTimer = null;
+function fmtCountdown(ms) { const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), p = n => String(n).padStart(2, '0'); return (d ? d + 'd ' : '') + p(Math.floor(s % 86400 / 3600)) + ':' + p(Math.floor(s % 3600 / 60)) + ':' + p(s % 60); }
+function renderDataNote() {
+  const el = document.getElementById('dataNote'); if (!el) return;
+  if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
+  const A = AG.APP, now = new Date(), played = A.matches.filter(m => m.finished).length, all = A.matches.length;
+  const src = A.live ? '' : '<span class="data-note-detail"> &middot; offline copy of the draw</span>';
+  if ((all && played === all) || now > CONFIG.end) {
+    el.className = 'data-note complete';
+    el.innerHTML = `<span class="dot"></span> <b>${played === all ? 'COMPLETE' : 'FINISHED'}</b><span class="data-note-detail"> &middot; ${played} of ${all} matches played</span>`;
+  } else if (now < CONFIG.start) {
+    el.className = 'data-note';
+    el.innerHTML = `<span class="dot"></span> Starts in <b id="liveClock">${fmtCountdown(CONFIG.start - now)}</b><span class="data-note-detail"> &middot; ${esc(CONFIG.startLabel)}</span>${src}`;
+    clockTimer = setInterval(() => { const n = new Date(); if (n >= CONFIG.start) return renderDataNote(); const c = document.getElementById('liveClock'); if (c) c.textContent = fmtCountdown(CONFIG.start - n); }, 1000);
+  } else {
+    const onCourt = A.matches.filter(m => m.status === 'In Progress').length;
+    el.className = 'data-note live';
+    el.innerHTML = `<span class="dot"></span> <b>LIVE</b> <span id="liveClock">${bkkTime(now)}</span><span class="data-note-detail"> &middot; Bangkok time &middot; ${played} of ${all} played${onCourt ? ' &middot; ' + onCourt + ' on court' : ''}</span>${src}`;
+    clockTimer = setInterval(() => { const n = new Date(); if (n > CONFIG.end) return renderDataNote(); const c = document.getElementById('liveClock'); if (c) c.textContent = bkkTime(n); }, 1000);
+  }
+}
+function computeNext() {
+  const ids = new Set(), A = AG.APP;
+  const started = A.matches.some(m => m.scored || m.finished) || new Date() >= CONFIG.start;
+  if (started) {
+    const cur = A.matches.find(m => !m.finished); const day = cur ? cur.date : '';
+    const seen = new Set();
+    A.matches.forEach(m => { if (m.date !== day || m.status !== 'Scheduled' || seen.has(m.court)) return; seen.add(m.court); if (m.side1.team || m.side2.team) ids.add(m.id); });
+  }
+  A.nextIds = ids;
+}
+
+// ---------------------------------------------------------------- tabs
+function renderChampions() {
+  const wrap = document.getElementById('championsContent'), cats = CATS.filter(c => AG.FILTER.cat === 'All' || AG.FILTER.cat === c);
+  const levels = LEVELS.slice().reverse().filter(l => AG.FILTER.level === 'All' || AG.FILTER.level === l);
+  const plate = (tag, s, cls, pending) => s && s.team
+    ? `<div class="rank-plate ${cls} clickable" data-team="${esc(s.team.id)}"><span class="rank-tag">${tag}</span><span class="rank-name">${esc(s.team.name)}</span></div>`
+    : `<div class="rank-plate ${cls}"><span class="rank-tag">${tag}</span><span class="rank-name pending">${esc(pending)}</span></div>`;
+  const card = (l, c) => {
+    const f = AG.APP.matches.find(m => m.level === l && m.category === c && m.round === 'F'); if (!f) return '<div></div>';
+    let ch = null, ru = null; if (f.finished) { ch = f.winnerSide === 1 ? f.side1 : f.side2; ru = f.winnerSide === 1 ? f.side2 : f.side1; }
+    const pend = f.status === 'In Progress' ? 'Final on court now' : `Final · ${shortDay(f.date)} ${f.start} · ${f.court}`;
+    return `<div class="champ-card" data-tier="${LEVEL_TIER[l]}">${plate('Champion', ch, 'win', pend)}${plate('Runner-up', ru, 'run', pend)}</div>`;
+  };
+  wrap.innerHTML = `<div class="podium" style="grid-template-columns:repeat(${cats.length},1fr)">${cats.map(c => `<div class="col-header ${c.toLowerCase()}">${c}</div>`).join('')}${levels.map(l => `<div class="tier-header" data-tier="${LEVEL_TIER[l]}">${l}</div>` + cats.map(c => card(l, c)).join('')).join('')}</div>`;
+}
+function renderSchedule() {
+  const wrap = document.getElementById('scheduleList');
+  const f = (document.getElementById('matchSearch').value || '').trim().toLowerCase();
+  const ms = AG.APP.matches.filter(m => passes(m.level, m.category) && (!f || m.id.toLowerCase() === f || (m.side1.label + ' ' + m.side2.label + ' ' + stageLabel(m) + ' ' + m.court).toLowerCase().includes(f)));
+  if (!ms.length) { wrap.innerHTML = '<div class="empty-state">No matches found.</div>'; return; }
+  const byDate = {}; ms.forEach(m => { (byDate[m.date] = byDate[m.date] || []).push(m); });
+  const today = bkkDate(new Date());
+  wrap.innerHTML = Object.keys(byDate).sort().map(d => {
+    const list = byDate[d], allDone = list.every(m => m.finished), open = (!(allDone && d !== today) && (d >= today || Object.keys(byDate).length === 1)) || !!f || d === Object.keys(byDate).sort().find(x => x >= today);
+    const what = Array.from(new Set(list.map(m => m.level))).join(' & ');
+    const byT = {}; list.forEach(m => { (byT[m.start] = byT[m.start] || []).push(m); });
+    const blocks = Object.keys(byT).sort().map(t => `<div class="slot-head"><b>${esc(t)}</b>${byT[t].length} match${byT[t].length === 1 ? '' : 'es'} &middot; ${esc(Array.from(new Set(byT[t].map(m => m.level + ' ' + ROUND_NAME[m.round]))).join(', '))}</div><div class="slot-grid">${byT[t].map(m => matchCardHtml(m)).join('')}</div>`).join('');
+    return `<details class="day-section"${open ? ' open' : ''}><summary class="day-title">${esc(dayLabel(d))}<span class="day-meta">${esc(what)} &middot; from ${esc(list[0].start)} &middot; ${list.length} match${list.length === 1 ? '' : 'es'}${allDone ? ' &middot; done' : ''}</span></summary><div class="tl">${blocks}</div></details>`;
+  }).join('');
+}
+function renderDraw() {
+  const wrap = document.getElementById('drawContent');
+  wrap.innerHTML = buckets().map(b => {
+    const ms = AG.APP.matches.filter(m => m.level === b.level && m.category === b.category); if (!ms.length) return '';
+    const rounds = ROUND_ORDER.filter(r => ms.some(m => m.round === r));
+    // bracket order: walk back from the final, upper half first, so every match sits next to the one it feeds
+    const order = {}; let k = 0;
+    const walk = id => { const m = AG.APP.matchById[id]; if (!m || order[id] != null) return; [m.src1, m.src2].forEach(s => { const x = (s.match(/^Winner (\S+)$/) || [])[1]; if (x) walk(x); }); order[id] = k++; };
+    ms.filter(m => m.round === 'F').forEach(m => walk(m.id));
+    const days = Array.from(new Set(ms.map(m => shortDay(m.date) + ' ' + m.date.slice(8).replace(/^0/, '')))).join(' · ');
+    return `<div class="draw-cat ${b.category}"><div class="playoff-bucket-title">${b.level} ${b.category} &middot; ${esc(days)} Dec</div>
+      <div class="bracket" style="grid-template-columns:repeat(${rounds.length},minmax(${rounds.length > 4 ? 215 : 260}px,1fr))">${rounds.map(r => `<div class="bcol"><div class="bracket-round-title">${ROUND_PLURAL[r]}</div><div class="bms">${ms.filter(m => m.round === r).sort((a, c) => (order[a.id] ?? 999) - (order[c.id] ?? 999)).map(m => matchCardHtml(m)).join('')}</div></div>`).join('')}</div></div>`;
+  }).join('') + '<div class="panel-note">Single elimination, no consolation. Winners move on automatically as results come in. In 28-team draws the winners of matches 46 (men) and 47 (women) go straight to the semi-finals.</div>';
+}
+function teamState(t) {
+  const ms = AG.APP.matches.filter(m => m.side1.team === t || m.side2.team === t).sort((a, b) => ROUND_ORDER.indexOf(a.round) - ROUND_ORDER.indexOf(b.round));
+  const last = ms[ms.length - 1], done = ms.filter(m => m.finished);
+  const won = done.filter(m => (m.winnerSide === 1 ? m.side1 : m.side2).team === t).length;
+  let gf = 0, ga = 0; done.forEach(m => { const me = m.side1.team === t ? 1 : 2; m.sets.forEach(s => { if (s.a == null || s.b == null) return; gf += me === 1 ? s.a : s.b; ga += me === 1 ? s.b : s.a; }); });
+  let txt = t.seed ? 'Seed · starts in QF' : '', cls = '';
+  if (last) {
+    if (last.finished) {
+      const w = (last.winnerSide === 1 ? last.side1 : last.side2).team === t;
+      if (w && last.round === 'F') { txt = 'Champions'; cls = 'st-champ'; }
+      else if (!w) { txt = 'Out · ' + ROUND_NAME[last.round]; cls = 'st-out'; }
+      else { txt = 'Through · waiting for the next match'; cls = 'st-alive'; }
+    } else { txt = `${ROUND_NAME[last.round]} · ${shortDay(last.date)} ${last.start} · ${last.court}`; cls = last.status === 'In Progress' ? 'st-alive' : ''; }
+  }
+  return { p: done.length, w: won, gf, ga, txt, cls };
+}
+function renderTeams() {
+  const wrap = document.getElementById('teamsList');
+  const f = (document.getElementById('teamSearch').value || '').trim().toLowerCase();
+  const posNo = t => (t.pos[0] === 'S' ? 100 : 0) + (parseInt(t.pos.slice(1), 10) || 0);
+  wrap.innerHTML = buckets().map(b => {
+    const all = AG.APP.teams.filter(t => t.level === b.level && t.category === b.category);
+    const rows = all.filter(t => !f || t.name.toLowerCase().includes(f)).map(t => Object.assign({ t }, teamState(t))).sort((a, c) => posNo(a.t) - posNo(c.t));
+    if (!rows.length) return '';
+    return `<div class="ranking-section ${b.category}"><div class="ranking-section-title">${b.level} ${b.category} &middot; ${all.length} pairs</div>
+      <div class="ranking-table-wrap"><table class="standings">
+        <tr><th class="team-col">Pair</th><th>P</th><th>W</th><th>Games</th><th class="team-col" style="width:34%">Status</th></tr>
+        ${rows.map(r => `<tr class="clickable ${r.cls === 'st-champ' ? 'rank-1' : ''}" data-team="${esc(r.t.id)}">
+          <td class="team-col"><div class="rank-team-cell"><span class="rank-badge">${esc(r.t.pos)}</span><span class="rank-team-names">${r.t.named ? `<span class="rank-team-line">${esc(r.t.p1)}</span><span class="rank-team-line">${esc(r.t.p2)}</span>` : `<span class="rank-team-line" style="color:var(--text-muted)">Pair ${esc(r.t.pos)} · name to come</span>`}</span></div></td>
+          <td>${r.p}</td><td>${r.w}</td><td>${r.p ? r.gf + '-' + r.ga : '–'}</td><td class="team-col"><span class="${r.cls}">${esc(r.txt)}</span></td></tr>`).join('')}
+      </table></div></div>`;
+  }).join('') || '<div class="empty-state">No pairs match.</div>';
+}
+function renderFormat() {
+  const facts = AG.APP.rules.filter(r => r.value).map(r => `<p><b>${esc(r.param)}:</b> ${esc(r.value)}</p>`).join('');
+  const fmtRows = [
+    ['Amateur & Advanced · Round 1 → Semi-final', 'Superset: 1 set to 9 games', 'Tie-break at 8-8', '—'],
+    ['Pro · Round 1, Quarter-final', '1 set to 9 games', 'Tie-break at 8-8', '45-min cap'],
+    ['Pro men · Semi-final', 'Best of 3 sets to 6', 'Tie-break to 7 at 6-6', '90-min cap'],
+    ['Pro women · Semi-final', '2 sets to 6', 'Tie-break to 7 at 6-6', '10-pt match tie-break at 1-1 · 70 min'],
+    ['All finals (Sun 20 Dec)', 'Best of 3 sets to 6', 'Tie-break to 7 at 6-6, every set', 'Amateur 60 · Advanced 90 · Pro W 90 · Pro M 120 min'],
+  ];
+  document.getElementById('formatContent').innerHTML = `
+    <div class="day-section"><div class="day-title">Match formats</div>
+      <div class="ranking-table-wrap"><table class="standings fmt-standings">
+        <tr><th class="team-col">Stage</th><th>Format</th><th>Tie-break</th><th>Decider / cap</th></tr>
+        ${fmtRows.map(r => `<tr><td class="team-col">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}
+      </table></div></div>
+    <div class="day-section"><div class="day-title">Tournament</div><div class="group-card notice-card"><div class="notice-body">${facts || '<p class="notice-sub">Not available yet.</p>'}</div></div></div>
+    <div class="panel-note" style="font-style:italic;">Format may be subject to minor changes in case of unforeseen circumstances.</div>`;
+}
+function renderAll() { computeNext(); renderDataNote(); renderChampions(); renderSchedule(); renderDraw(); renderTeams(); renderFormat(); }
+AG.renderAll = renderAll;
+
+// ---------------------------------------------------------------- drawers
+function openPanel(id) { document.getElementById(id).classList.add('open'); document.getElementById(id + 'Overlay').classList.add('open'); }
+function closePanel(id) { document.getElementById(id).classList.remove('open'); document.getElementById(id + 'Overlay').classList.remove('open'); }
+AG.openPanel = openPanel; AG.closePanel = closePanel;
+AG.closePanels = () => document.querySelectorAll('.side-panel.open').forEach(p => closePanel(p.id));
+function openTeamDrawer(id) {
+  const A = AG.APP, t = A.teamById[id]; if (!t) return;
+  const ms = A.matches.filter(m => m.side1.team === t || m.side2.team === t);
+  document.getElementById('drawerTitle').textContent = t.name;
+  document.getElementById('drawerSub').textContent = `${t.level} ${t.category} · position ${t.pos}${t.seed ? ' · seed' : ''}`;
+  document.getElementById('drawerBody').innerHTML = (ms.length ? `<h4>Matches</h4><div class="match-list">${ms.map(m => matchCardHtml(m, { showDay: true, full: true })).join('')}</div>` : '<div class="empty-state">No matches yet.</div>') +
+    '<p class="notice-sub" style="margin-top:12px">The next match appears here once the opponent is known.</p>';
+  openPanel('drawer');
+}
+function openMatchDrawer(m) {
+  document.getElementById('mdMatchTitle').textContent = stageLabel(m);
+  document.getElementById('mdNum').textContent = m.id;
+  const st = document.getElementById('mdStatus'); st.textContent = statusLabel(m) || m.status; st.className = 'status-pill ' + m.status.replace(/\s+/g, '');
+  document.getElementById('mdTime').textContent = `${dayLabel(m.date)} · ${m.start} · ${m.court} · ${m.fmt.label}`;
+  const w1 = m.finished && m.winnerSide === 1, w2 = m.finished && m.winnerSide === 2;
+  document.getElementById('mdBody').innerHTML = `
+    <div class="scoreboard mm-scoreboard">
+      <div class="sb-row ${w1 ? 'winner' : ''}"><div class="sb-names">${sideLines(m.side1)}</div><div class="sb-sets">${scoreCells(m, 1)}</div></div>
+      <div class="sb-row ${w2 ? 'winner' : ''}"><div class="sb-names">${sideLines(m.side2)}</div><div class="sb-sets">${scoreCells(m, 2)}</div></div>
+    </div>
+    ${m.status === 'Walkover' ? '<p class="mm-bye-label" style="text-align:center">Decided by walkover</p>' : ''}
+    ${m.note ? `<div class="md-note" style="margin-top:10px">${esc(m.note)}</div>` : ''}`;
+  openPanel('matchDrawer');
+}
+AG.openMatchDrawer = openMatchDrawer;
+
+// ---------------------------------------------------------------- shell
+function showTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.panel').forEach(p => { const on = p.id === 'panel-' + tab; p.classList.remove('active'); if (on) { void p.offsetWidth; p.classList.add('active'); } });
+  try { localStorage.setItem('ag-main-tab', tab); } catch (e) {}
+}
+let userPickedView = false;
+function setView(v) {
+  document.body.classList.toggle('view-mobile', v === 'mobile'); document.body.classList.toggle('view-web', v === 'web');
+  document.querySelectorAll('.view-toggle button[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+}
+function pills(sel, attr, apply) {
+  document.querySelectorAll(sel + ' .pill-btn').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll(sel + ' .pill-btn').forEach(x => x.classList.toggle('active', x === b)); apply(b.dataset[attr]);
+  }));
+}
+async function refresh() { await loadData(); renderAll(); if (AG.afterRefresh) AG.afterRefresh(); }
+AG.refresh = refresh; AG.rebuild = () => { buildModel(AG.lastRaw || window.AG_SEED); renderAll(); };
+async function init() {
+  await loadData(); renderAll();
+  ['matchSearch', 'teamSearch'].forEach(id => document.getElementById(id).addEventListener('input', renderAll));
+  document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+  document.querySelectorAll('.view-toggle button[data-view]').forEach(b => b.addEventListener('click', () => { userPickedView = true; setView(b.dataset.view); }));
+  document.body.dataset.cat = AG.FILTER.cat;
+  pills('#categoryFilter', 'catf', v => { AG.FILTER.cat = v; document.body.dataset.cat = v; renderAll(); });
+  pills('#levelFilter', 'levelf', v => { AG.FILTER.level = v; renderAll(); });
+  ['drawer', 'matchDrawer', 'setDrawer'].forEach(id => {
+    const c = document.getElementById(id + 'Close'), o = document.getElementById(id + 'Overlay');
+    if (c) c.addEventListener('click', () => closePanel(id)); if (o) o.addEventListener('click', () => closePanel(id));
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') AG.closePanels(); });
+  document.addEventListener('click', e => {
+    const card = e.target.closest('.match-card[data-mid]');
+    if (card) { const m = AG.APP.matchById[card.dataset.mid]; if (m) { closePanel('drawer'); (AG.onMatchClick || openMatchDrawer)(m); } return; }
+    const tm = e.target.closest('[data-team]'); if (tm) openTeamDrawer(tm.dataset.team);
+  });
+  const auto = () => { if (!userPickedView) setView(window.innerWidth < 760 ? 'mobile' : 'web'); };
+  auto(); let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(auto, 150); });
+  let saved = null; try { saved = localStorage.getItem('ag-main-tab'); } catch (e) {}
+  showTab(saved && document.getElementById('panel-' + saved) ? saved : 'schedule');
+  if (CONFIG.SHEET_ID || AG.loadRaw) setInterval(() => { if (!document.hidden) refresh(); }, CONFIG.refreshMs);
+  if (AG.afterInit) AG.afterInit();
+}
+document.addEventListener('DOMContentLoaded', init);
