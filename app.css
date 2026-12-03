@@ -176,3 +176,8 @@ body[data-cat="Women"] .brand-sub .red-grad { background-image: linear-gradient(
 .filter-bar { flex-wrap: wrap; gap: 8px 22px; }
 .bracket .bcol { min-width: 0; }
 .bracket .match-card .match-start { font-size: 18px; }
+
+/* programme rows (fashion show) between match blocks */
+.tl-event { margin: 16px 0 6px; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--lime-border); background: linear-gradient(160deg, rgba(217,178,90,.16), rgba(40,30,12,.5)); color: var(--text-primary); font-weight: 600; }
+.tl-event .ev-time { font-family: var(--font-display); font-size: 26px; color: var(--lime-text); }
+.tl-event .ev-type { font-family: var(--font-ui); text-transform: uppercase; letter-spacing: .06em; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: var(--goldgrad); color: #140f05; }

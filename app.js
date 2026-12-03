@@ -8,10 +8,14 @@ const CONFIG = {
   refreshMs: 30000,
   timeZone: 'Asia/Bangkok',
   start: new Date('2026-12-13T10:00:00+07:00'),
-  end: new Date('2026-12-20T19:00:00+07:00'),
+  end: new Date('2026-12-20T18:30:00+07:00'),
   startLabel: 'Sun 13 Dec 2026, 10:00 (Bangkok)',
 };
 const TABS = { teams: '1_teams', matches: '2_matches', rules: '3_rules' };
+// Non-match programme items shown in the schedule (edit here)
+const PROGRAMME = [
+  { date: '2026-12-20', start: '15:40', end: '16:15', type: 'Show', title: 'Bullpadel Fashion Show' },
+];
 const TAB_KEY = { teams: 'Team ID', matches: 'Match ID', rules: 'Parameter' };
 const LEVELS = ['Amateur', 'Advanced', 'Pro'];
 const CATS = ['Men', 'Women'];
@@ -261,7 +265,9 @@ function renderSchedule() {
     const list = byDate[d], allDone = list.every(m => m.finished), open = (!(allDone && d !== today) && (d >= today || Object.keys(byDate).length === 1)) || !!f || d === Object.keys(byDate).sort().find(x => x >= today);
     const what = Array.from(new Set(list.map(m => m.level))).join(' & ');
     const byT = {}; list.forEach(m => { (byT[m.start] = byT[m.start] || []).push(m); });
-    const blocks = Object.keys(byT).sort().map(t => `<div class="slot-head"><b>${esc(t)}</b>${byT[t].length} match${byT[t].length === 1 ? '' : 'es'} &middot; ${esc(Array.from(new Set(byT[t].map(m => m.level + ' ' + ROUND_NAME[m.round]))).join(', '))}</div><div class="slot-grid">${byT[t].map(m => matchCardHtml(m)).join('')}</div>`).join('');
+    const evs = f ? [] : PROGRAMME.filter(p => p.date === d);
+    evs.forEach(p => { (byT[p.start] = byT[p.start] || []); });
+    const blocks = Object.keys(byT).sort().map(t => !byT[t].length ? evs.filter(p => p.start === t).map(p => `<div class="tl-event ${esc(p.type)}"><span class="ev-time">${esc(p.start)}</span><span class="ev-type">${esc(p.type)}</span><span>${esc(p.title)} &middot; until ${esc(p.end)}</span></div>`).join('') : `<div class="slot-head"><b>${esc(t)}</b>${byT[t].length} match${byT[t].length === 1 ? '' : 'es'} &middot; ${esc(Array.from(new Set(byT[t].map(m => m.level + ' ' + ROUND_NAME[m.round]))).join(', '))}</div><div class="slot-grid">${byT[t].map(m => matchCardHtml(m)).join('')}</div>`).join('');
     return `<details class="day-section"${open ? ' open' : ''}><summary class="day-title">${esc(dayLabel(d))}<span class="day-meta">${esc(what)} &middot; from ${esc(list[0].start)} &middot; ${list.length} match${list.length === 1 ? '' : 'es'}${allDone ? ' &middot; done' : ''}</span></summary><div class="tl">${blocks}</div></details>`;
   }).join('');
 }
@@ -319,7 +325,7 @@ function renderFormat() {
     ['Pro · Round 1, Quarter-final', '1 set to 9 games', 'Tie-break at 8-8', '45-min cap'],
     ['Pro men · Semi-final', 'Best of 3 sets to 6', 'Tie-break to 7 at 6-6', '90-min cap'],
     ['Pro women · Semi-final', '2 sets to 6', 'Tie-break to 7 at 6-6', '10-pt match tie-break at 1-1 · 70 min'],
-    ['All finals (Sun 20 Dec)', 'Best of 3 sets to 6', 'Tie-break to 7 at 6-6, every set', 'Amateur 60 · Advanced 90 · Pro W 90 · Pro M 120 min'],
+    ['All finals (Sun 20 Dec, 10:00–18:00)', 'Best of 3 sets to 6', 'Tie-break to 7 at 6-6, every set', '60 min · Pro men 95 min'],
   ];
   document.getElementById('formatContent').innerHTML = `
     <div class="day-section"><div class="day-title">Match formats</div>
