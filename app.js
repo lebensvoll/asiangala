@@ -125,6 +125,10 @@ function buildModel(raw) {
 function side(id, src) {
   const A = AG.APP;
   if (id) return { team: A.teamById[id] || null, label: A.teamById[id] ? A.teamById[id].name : id, manual: true, src };
+  const bw = src.match(/^Best winner (\d+) of (.+)$/i);
+  if (bw) { const r = bestWinners(bw[2]), n = +bw[1];
+    if (r.ok && r.list[n - 1] && !r.tied[n - 1]) { const s = r.list[n - 1].side; return { team: s.team, label: s.label, manual: false, src }; }
+    return { team: null, label: `QF winner #${n}` + (r.ok ? ' · tie, set by admin' : ' (most games)'), manual: false, src }; }
   const mm = src.match(/^(Winner|Loser) ([A-Z]{2}-[A-Z0-9]+)$/i);
   if (mm) {
     const f = A.matchById[mm[2].toUpperCase()];
@@ -133,6 +137,26 @@ function side(id, src) {
   }
   return { team: null, label: src || 'TBD', manual: false, src };
 }
+// «Best winner N of AM-06,AM-07,…»: winners of those matches ranked by games won, then game difference.
+// A super tie-break counts as one game for its winner. Waits until every listed match is finished; a tie that
+// still decides who goes through is left for the admin (pick the team in the match form).
+function matchGames(m) {
+  let a = 0, b = 0; const used = m.fmt.sets === 1 ? m.sets.slice(0, 1) : m.fmt.decider === 'mtb' ? m.sets.slice(0, 2) : m.sets;
+  used.forEach(x => { a += x.a || 0; b += x.b || 0; });
+  if (m.fmt.decider === 'mtb') { const t = tbWinner(m.tb, m.fmt.tb || 10); if (t === 1) a++; if (t === 2) b++; }
+  return [a, b];
+}
+function bestWinners(ids) {
+  const ms = ids.split(/[ ,]+/).filter(Boolean).map(i => AG.APP.matchById[i.toUpperCase()]);
+  if (!ms.length || ms.some(m => !m || !m.finished)) return { ok: false, list: [], tied: [] };
+  const list = ms.map(m => { const [a, b] = matchGames(m), w = m.winnerSide === 1; return { side: w ? m.side1 : m.side2, won: w ? a : b, diff: w ? a - b : b - a, m }; })
+    .sort((x, y) => y.won - x.won || y.diff - x.diff);
+  const same = (x, y) => x && y && x.won === y.won && x.diff === y.diff;
+  const cut = list.length - 1; // the last place drops out
+  const tied = list.map((e, i) => i < cut && (same(e, list[cut]) ) ? true : false);
+  return { ok: true, list, tied };
+}
+AG.bestWinners = bestWinners;
 // Set to 6: 6-0…6-4, 7-5, 7-6 (TB at 6-6). Set to 9: 9-0…9-7, 9-8 (TB at 8-8).
 function setWinner(s, g) {
   if (s.a == null || s.b == null || s.a === s.b) return 0;
@@ -281,12 +305,12 @@ function renderDraw() {
     const rounds = ROUND_ORDER.filter(r => ms.some(m => m.round === r));
     // bracket order: walk back from the final, upper half first, so every match sits next to the one it feeds
     const order = {}; let k = 0;
-    const walk = id => { const m = AG.APP.matchById[id]; if (!m || order[id] != null) return; [m.src1, m.src2].forEach(s => { const x = (s.match(/^Winner (\S+)$/) || [])[1]; if (x) walk(x); }); order[id] = k++; };
+    const walk = id => { const m = AG.APP.matchById[id]; if (!m || order[id] != null) return; [m.src1, m.src2].forEach(s => { const x = (s.match(/^Winner (\S+)$/) || [])[1]; if (x) walk(x); const b = (s.match(/^Best winner \d+ of (.+)$/) || [])[1]; if (b) b.split(/[ ,]+/).forEach(walk); }); order[id] = k++; };
     ms.filter(m => m.round === 'F').forEach(m => walk(m.id));
     const days = Array.from(new Set(ms.map(m => shortDay(m.date) + ' ' + m.date.slice(8).replace(/^0/, '')))).join(' · ');
     return `<div class="draw-cat ${b.category}"><div class="playoff-bucket-title">${b.level} ${b.category} &middot; ${esc(days)} Dec</div>
       <div class="bracket" style="grid-template-columns:repeat(${rounds.length},minmax(${rounds.length > 4 ? 215 : 260}px,1fr))">${rounds.map(r => `<div class="bcol"><div class="bracket-round-title">${ROUND_PLURAL[r]}</div><div class="bms">${ms.filter(m => m.round === r).sort((a, c) => (order[a.id] ?? 999) - (order[c.id] ?? 999)).map(m => matchCardHtml(m)).join('')}</div></div>`).join('')}</div></div>`;
-  }).join('') + '<div class="panel-note">Single elimination, no consolation. Winners move on automatically as results come in. Amateur: 8 men and 7 women, straight into the knock-out; in the women&rsquo;s draw W7 has a bye into the semi-final. Advanced 28-team draws: the winners of matches 46 (men) and 47 (women) go straight to the semi-finals.</div>';
+  }).join('') + '<div class="panel-note">Single elimination, no consolation. Winners move on automatically as results come in. Amateur: 8 men and 10 women, straight into the knock-out. Women play five quarter-finals; the four winners with the most games won (then the best games won minus lost; a super tie-break counts as one game) go to the semi-finals, #1 v #4 and #2 v #3. A tie that decides a place is settled by the organisers. Advanced 28-team draws: the winners of matches 46 (men) and 47 (women) go straight to the semi-finals.</div>';
 }
 function teamState(t) {
   const ms = AG.APP.matches.filter(m => m.side1.team === t || m.side2.team === t).sort((a, b) => ROUND_ORDER.indexOf(a.round) - ROUND_ORDER.indexOf(b.round));
@@ -299,7 +323,13 @@ function teamState(t) {
       const w = (last.winnerSide === 1 ? last.side1 : last.side2).team === t;
       if (w && last.round === 'F') { txt = 'Champions'; cls = 'st-champ'; }
       else if (!w) { txt = 'Out · ' + ROUND_NAME[last.round]; cls = 'st-out'; }
-      else { txt = 'Through · waiting for the next match'; cls = 'st-alive'; }
+      else {
+        const bm = AG.APP.matches.find(x => [x.src1, x.src2].some(q => (q.match(/^Best winner \d+ of (.+)$/) || [])[1]?.split(/[ ,]+/).includes(last.id)));
+        const r = bm && bestWinners((bm.src1.match(/^Best winner \d+ of (.+)$/) || bm.src2.match(/^Best winner \d+ of (.+)$/))[1]);
+        const lastOut = r && r.ok && r.list[r.list.length - 1].side.team === t && !r.list.slice(0, -1).some(e => e.won === r.list[r.list.length - 1].won && e.diff === r.list[r.list.length - 1].diff);
+        if (lastOut) { txt = 'Out · fewest games among quarter-final winners'; cls = 'st-out'; }
+        else { txt = 'Through · waiting for the next match'; cls = 'st-alive'; }
+      }
     } else { txt = `${ROUND_NAME[last.round]} · ${shortDay(last.date)} ${last.start} · ${last.court}`; cls = last.status === 'In Progress' ? 'st-alive' : ''; }
   }
   return { p: done.length, w: won, gf, ga, txt, cls };
