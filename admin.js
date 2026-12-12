@@ -8,7 +8,7 @@
    ===================================================================== */
 (function () {
   const AG = window.AG, U = AG.util, esc = U.esc;
-  const LS = { settings: 'ag-main-admin-settings', edits: 'ag-main-admin-edits', log: 'ag-main-admin-log' };
+  const LS = { settings: 'ag-main-admin-settings', edits: 'ag-main-admin-edits', log: 'ag-main-admin-log', names: 'ag-main-admin-names' };
   const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
@@ -18,9 +18,12 @@
   S.scriptUrl = DEFAULT_SCRIPT_URL;
   let edits = lsGet(LS.edits, {});
   let log = lsGet(LS.log, []);
+  let names = lsGet(LS.names, {});   // {teamId: {fields: {'Player 1','Player 2'}, ts, synced}}
   let conn = { state: 'warn', msg: DEFAULT_SCRIPT_URL ? 'Connecting…' : 'Not connected yet (no script link)' }, syncing = false;
   const online = () => !!(S.scriptUrl && S.key);
-  const pending = () => Object.keys(edits).filter(id => !edits[id].synced);
+  const pendingNames = () => Object.keys(names).filter(id => !names[id].synced);
+  const pending = () => Object.keys(edits).filter(id => !edits[id].synced).concat(pendingNames());
+  const saveNames = () => lsSet(LS.names, names);
   const saveEdits = () => lsSet(LS.edits, edits);
   const stamp = ts => new Date(ts).toLocaleString('en-GB', { timeZone: AG.CONFIG.timeZone, hour12: false });
 
@@ -31,12 +34,14 @@
       const j = await r.json(); if (!j.ok) throw new Error(j.error || 'read failed');
       const raw = { __source: 'script' }; Object.keys(AG.TABS).forEach(k => { raw[k] = j.tabs[AG.TABS[k]] || []; });
       Object.keys(edits).forEach(id => { if (edits[id].synced) delete edits[id]; }); saveEdits();
+      Object.keys(names).forEach(id => { if (names[id].synced) delete names[id]; }); saveNames();
       setConn('ok', 'Live · Google Sheet'); return raw;
     }
     if (AG.CONFIG.SHEET_ID) { const raw = await AG.loadRawFromGviz(); raw.__source = 'sheet'; return raw; }
     return null;
   };
   AG.getOverrides = () => { const o = {}; Object.keys(edits).forEach(id => { o[id] = edits[id].fields; }); return o; };
+  AG.getTeamOverrides = () => { const o = {}; Object.keys(names).forEach(id => { o[id] = names[id].fields; }); return o; };
   AG.decorateCard = m => (edits[m.id] && !edits[m.id].synced ? 'has-pending' : '');
   AG.onMatchClick = openEditor;
   AG.afterInit = () => { renderBar(); flush(); setInterval(flush, 20000); if (!S.key && DEFAULT_SCRIPT_URL) openSettings(); };
@@ -47,9 +52,10 @@
     const el = document.getElementById('admBar'); if (!el) return; const p = pending().length;
     const dot = p ? 'warn' : conn.state;
     el.innerHTML = `<b>ADMIN</b><span class="adm-state"><span class="adm-dot ${dot}"></span>${esc((p ? p + ' unsynced · ' : '') + (S.key || !DEFAULT_SCRIPT_URL ? conn.msg : 'Enter the password in Settings'))}</span>${S.device ? `<span>· ${esc(S.device)}</span>` : ''}<span class="spacer"></span>
-      <button class="adm-btn" type="button" id="admSync">Sync now</button><button class="adm-btn" type="button" id="admSet">Settings &amp; backup</button>`;
+      <button class="adm-btn" type="button" id="admNames">Players</button><button class="adm-btn" type="button" id="admSync">Sync now</button><button class="adm-btn" type="button" id="admSet">Settings &amp; backup</button>`;
     el.querySelector('#admSync').onclick = () => flush(true);
     el.querySelector('#admSet').onclick = openSettings;
+    el.querySelector('#admNames').onclick = openNames;
   }
   function setConn(state, msg) { conn = { state, msg }; renderBar(); }
   function toast(msg, err) { const t = document.getElementById('toast'); t.textContent = msg; t.className = 'adm-toast show' + (err ? ' err' : ''); clearTimeout(toast._t); toast._t = setTimeout(() => { t.className = 'adm-toast'; }, 2600); }
@@ -62,7 +68,13 @@
     if (!ids.length) { if (manual) { toast('Nothing to sync · refreshing'); AG.refresh(); } renderBar(); return; }
     if (!online()) { if (manual) toast(S.scriptUrl ? 'Enter the password in Settings' : 'No script link yet: saved on this device', true); renderBar(); return; }
     syncing = true; setConn('warn', 'Syncing ' + ids.length + '…'); let ok = 0;
-    for (const id of ids) {
+    const nids = pendingNames();
+    if (nids.length) {
+      try { await post({ action: 'teams', key: S.key, teams: nids.map(id => Object.assign({ id }, names[id].fields)), source: S.device || 'admin.html' });
+        nids.forEach(id => { names[id].synced = true; names[id].syncedAt = Date.now(); }); ok += nids.length; saveNames();
+      } catch (e) { syncing = false; setConn('err', String(e.message || e)); AG.rebuild(); if (manual) toast('Names not synced: ' + (e.message || e), true); return; }
+    }
+    for (const id of ids.filter(i => !names[i])) {
       try { await post({ action: 'update', key: S.key, matchId: id, fields: edits[id].fields, source: S.device || 'admin.html' });
         edits[id].synced = true; edits[id].syncedAt = Date.now(); ok++; saveEdits();
       } catch (e) { syncing = false; setConn('err', String(e.message || e)); AG.rebuild(); if (manual) toast('Not synced: ' + (e.message || e), true); return; }
@@ -152,6 +164,50 @@
   }
 
   // ------------------------------------------------------------ settings & backup
+  // ------------------------------------------------------------ player names
+  const GROUPS = [['Amateur', 'Men'], ['Amateur', 'Women'], ['Advanced', 'Men'], ['Advanced', 'Women'], ['Pro', 'Men'], ['Pro', 'Women']];
+  const clean = v => v.replace(/\s+/g, ' ').trim();
+  function openNames() {
+    const b = document.getElementById('namesBody');
+    const posKey = t => { const m = String(t.pos).match(/^([A-Z]*)(\d+)$/i); return m ? [m[1], +m[2]] : [t.pos, 0]; };
+    const sortPos = (a, z) => { const x = posKey(a), y = posKey(z); return x[0] === y[0] ? x[1] - y[1] : (x[0] < y[0] ? -1 : 1); };
+    const row = t => { const pend = names[t.id] && !names[t.id].synced;
+      return `<tr data-id="${esc(t.id)}"${pend ? ' class="pend"' : ''}><td class="nm-no">${esc(t.pos)}</td>
+        <td><input type="text" data-p="Player 1" value="${esc(t.p1)}" data-old="${esc(t.p1)}" maxlength="60" autocomplete="off" placeholder="—"></td>
+        <td><input type="text" data-p="Player 2" value="${esc(t.p2)}" data-old="${esc(t.p2)}" maxlength="60" autocomplete="off" placeholder="—"></td></tr>`; };
+    b.innerHTML = `<div class="adm-form">
+      <div class="adm-hint">Type or change a name and press Save. It changes at once in the schedule, draw, teams and results (Google Sheet 1_teams). Pairs, draw positions and results stay as they are. An empty pair shows as «Pair M1».</div>
+      <input type="text" class="nm-q" id="nmQ" placeholder="Search a name or position (M5, W12)…" autocomplete="off">
+      ${GROUPS.map(([lv, c]) => { const ts = AG.APP.teams.filter(t => t.level === lv && t.category === c).sort(sortPos); if (!ts.length) return '';
+        const named = ts.filter(t => t.p1 || t.p2).length;
+        return `<div class="adm-set nm-cat ${c}"><div class="adm-set-title">${lv} · ${c} · ${named} of ${ts.length} named</div>
+          <table class="nm-table"><thead><tr><th>Pos</th><th>Player 1</th><th>Player 2</th></tr></thead><tbody>${ts.map(row).join('')}</tbody></table></div>`; }).join('')}
+      <div class="adm-preview" id="nmMsg"></div>
+      <div class="adm-actions nm-actions"><button class="adm-btn primary" type="button" id="nmSave">Save names</button><button class="adm-btn" type="button" id="nmCancel">Cancel</button></div>
+    </div>`;
+    const msg = b.querySelector('#nmMsg');
+    const changedRows = () => Array.from(b.querySelectorAll('tr[data-id]')).filter(tr => Array.from(tr.querySelectorAll('input')).some(i => clean(i.value) !== i.dataset.old));
+    const upd = () => { b.querySelectorAll('input[data-p]').forEach(i => i.classList.toggle('nm-ch', clean(i.value) !== i.dataset.old)); const n = changedRows().length; msg.className = 'adm-preview'; msg.textContent = n ? n + ' pair(s) changed · not saved yet' : ''; };
+    b.querySelectorAll('input[data-p]').forEach(i => i.addEventListener('input', upd));
+    b.querySelector('#nmQ').addEventListener('input', e => { const q = clean(e.target.value).toLowerCase();
+      b.querySelectorAll('tr[data-id]').forEach(tr => { const t = AG.APP.teamById[tr.dataset.id]; const txt = [t.pos, t.id].concat(Array.from(tr.querySelectorAll('input')).map(i => i.value)).join(' ').toLowerCase(); tr.hidden = !!q && !txt.includes(q); });
+      b.querySelectorAll('.nm-cat').forEach(g => { g.hidden = !!q && !g.querySelector('tr[data-id]:not([hidden])'); }); });
+    b.querySelector('#nmCancel').onclick = () => AG.closePanel('namesDrawer');
+    b.querySelector('#nmSave').onclick = () => {
+      const rows = changedRows(); if (!rows.length) { AG.closePanel('namesDrawer'); return; }
+      rows.forEach(tr => {
+        const id = tr.dataset.id, f = {};
+        tr.querySelectorAll('input[data-p]').forEach(i => { f[i.dataset.p] = clean(i.value); });
+        if (!f['Player 1'] && f['Player 2']) { f['Player 1'] = f['Player 2']; f['Player 2'] = ''; }
+        names[id] = { fields: f, ts: Date.now(), synced: false };
+        log.unshift({ ts: Date.now(), id, match: 'Player names', fields: f, device: S.device || '' });
+      });
+      log = log.slice(0, 500); lsSet(LS.log, log); saveNames();
+      AG.closePanel('namesDrawer'); AG.rebuild(); renderBar(); toast(online() ? 'Names saved · syncing…' : 'Names saved on this device'); flush();
+    };
+    AG.openPanel('namesDrawer');
+  }
+
   function openSettings() {
     const b = document.getElementById('setBody');
     b.innerHTML = `<div class="adm-form">

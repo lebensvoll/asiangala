@@ -181,3 +181,16 @@ body[data-cat="Women"] .brand-sub .red-grad { background-image: linear-gradient(
 .tl-event { margin: 16px 0 6px; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--lime-border); background: linear-gradient(160deg, rgba(217,178,90,.16), rgba(40,30,12,.5)); color: var(--text-primary); font-weight: 600; }
 .tl-event .ev-time { font-family: var(--font-display); font-size: 26px; color: var(--lime-text); }
 .tl-event .ev-type { font-family: var(--font-ui); text-transform: uppercase; letter-spacing: .06em; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: var(--goldgrad); color: #140f05; }
+
+/* admin · Players drawer */
+.nm-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.nm-table th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); padding: 0 4px 6px; }
+.nm-table td { padding: 3px 4px; }
+.nm-table td.nm-no { width: 22px; color: var(--text-muted); font-family: var(--font-ui); font-weight: 700; text-align: right; }
+.nm-table input { width: 100%; box-sizing: border-box; padding: 7px 8px; border-radius: 7px; border: 1px solid var(--border); background: rgba(0,0,0,.35); color: var(--text-primary); font: inherit; }
+.nm-table input:focus { outline: 2px solid var(--lime); }
+.nm-table input.nm-ch { border-color: var(--lime); background: rgba(242,194,107,.12); }
+.nm-table tr.pend input { border-style: dashed; border-color: #ffb366; }
+.nm-q { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border); background: rgba(0,0,0,.35); color: var(--text-primary); font: inherit; margin-bottom: 4px; }
+.nm-table td.nm-no { width: 34px; }
+.nm-actions { position: sticky; bottom: 0; padding: 10px 0; background: var(--bg-1); }

@@ -98,7 +98,9 @@ async function loadData() {
 const SCORE_KEYS = [['S1 T1', 'S1 T2'], ['S2 T1', 'S2 T2'], ['S3 T1', 'S3 T2']];
 function buildModel(raw) {
   const A = AG.APP, ov = AG.getOverrides() || {};
+  const tov = (AG.getTeamOverrides && AG.getTeamOverrides()) || {};
   A.teams = rowsToObjects(raw.teams, TAB_KEY.teams).map(o => {
+    const t0 = tov[str(o['Team ID'])]; if (t0) o = Object.assign({}, o, t0);
     const p1 = str(o['Player 1']), p2 = str(o['Player 2']), pos = str(o['Draw position']);
     const named = !!(p1 || p2);
     return { id: str(o['Team ID']), level: str(o['Level']), category: str(o['Category']), pos, seed: str(o['Seed']),
@@ -396,7 +398,7 @@ async function init() {
   document.body.dataset.cat = AG.FILTER.cat;
   pills('#categoryFilter', 'catf', v => { AG.FILTER.cat = v; document.body.dataset.cat = v; renderAll(); });
   pills('#levelFilter', 'levelf', v => { AG.FILTER.level = v; renderAll(); });
-  ['drawer', 'matchDrawer', 'setDrawer'].forEach(id => {
+  ['drawer', 'matchDrawer', 'setDrawer', 'namesDrawer'].forEach(id => {
     const c = document.getElementById(id + 'Close'), o = document.getElementById(id + 'Overlay');
     if (c) c.addEventListener('click', () => closePanel(id)); if (o) o.addEventListener('click', () => closePanel(id));
   });
