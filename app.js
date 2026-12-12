@@ -74,10 +74,11 @@ const courtNo = c => { const m = str(c).match(/(\d+)/); return m ? +m[1] : 0; };
 const passes = (level, cat) => (AG.FILTER.level === 'All' || AG.FILTER.level === level) && (AG.FILTER.cat === 'All' || AG.FILTER.cat === cat);
 const timeSort = (a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start) || courtNo(a.court) - courtNo(b.court);
 const buckets = () => LEVELS.flatMap(l => CATS.map(c => ({ level: l, category: c }))).filter(b => passes(b.level, b.category));
-AG.util = { esc, num, str, dayLabel, shortDay, normTime, normDate, bkkDate, bkkTime };
+AG.util = { esc, num, str, dayLabel, shortDay, normTime, normDate, bkkDate, bkkTime, parseCSV };
 
 // ---------------------------------------------------------------- loading
 const gvizUrl = tab => `https://docs.google.com/spreadsheets/d/${CONFIG.SHEET_ID}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(tab)}&_=${Date.now()}`;
+AG.gvizUrl = gvizUrl;
 async function loadRawFromGviz() {
   const keys = Object.keys(TABS);
   const texts = await Promise.all(keys.map(k => fetch(gvizUrl(TABS[k]), { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })));
@@ -217,7 +218,7 @@ function matchCardHtml(m, opts) {
   const w1 = done && m.winnerSide === 1, w2 = done && m.winnerSide === 2, wo = m.status === 'Walkover';
   const extra = AG.decorateCard ? AG.decorateCard(m) : '';
   const tag = opts.full ? stageLabel(m) : `${m.level} · ${ROUND_SHORT[m.round] || m.round}`;
-  const timeHtml = `<span class="match-start"><small>${opts.showDay ? esc(shortDay(m.date)) + ' · ' : ''}${esc(m.court)}</small>${esc(m.start)}</span>`;
+  const timeHtml = `<span class="match-start"><small>${m.round === 'F' ? esc(shortDay(m.date) + ' ' + (+m.date.slice(8)) + ' Dec') + ' · ' : opts.showDay ? esc(shortDay(m.date)) + ' · ' : ''}${esc(m.court)}</small>${esc(m.start)}</span>`;
   return `
     <div class="match-card ${m.category} ${live ? 'live' : ''} ${done ? 'completed' : ''} ${next ? 'next' : ''} ${extra}" data-mid="${esc(m.id)}">
       <div class="match-card-top">
@@ -430,7 +431,7 @@ async function init() {
   document.body.dataset.cat = AG.FILTER.cat;
   pills('#categoryFilter', 'catf', v => { AG.FILTER.cat = v; document.body.dataset.cat = v; renderAll(); });
   pills('#levelFilter', 'levelf', v => { AG.FILTER.level = v; renderAll(); });
-  ['drawer', 'matchDrawer', 'setDrawer', 'namesDrawer'].forEach(id => {
+  ['drawer', 'matchDrawer', 'setDrawer', 'namesDrawer', 'logsDrawer'].forEach(id => {
     const c = document.getElementById(id + 'Close'), o = document.getElementById(id + 'Overlay');
     if (c) c.addEventListener('click', () => closePanel(id)); if (o) o.addEventListener('click', () => closePanel(id));
   });
