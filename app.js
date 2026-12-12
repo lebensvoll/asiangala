@@ -27,6 +27,7 @@ const ROUND_PLURAL = { R1: 'Round 1', R2: 'Round 2', QF: 'Quarter-finals', SF: '
 
 // Scoring per stage (from the ASIAN GALA DRAWS rules)
 function formatOf(m) {
+  if (m.level === 'Amateur') return { sets: 3, games: 6, decider: 'mtb', tb: 10, label: 'Best of 3 · Star Point · super TB to 10 at 1-1' };
   if (m.round === 'F') return { sets: 3, games: 6, decider: 'set', label: 'Best of 3 sets · TB to 7 at 6-6' };
   if (m.level === 'Pro' && m.round === 'SF') return m.category === 'Men'
     ? { sets: 3, games: 6, decider: 'set', label: 'Best of 3 sets · TB to 7 at 6-6' }
@@ -285,7 +286,7 @@ function renderDraw() {
     const days = Array.from(new Set(ms.map(m => shortDay(m.date) + ' ' + m.date.slice(8).replace(/^0/, '')))).join(' · ');
     return `<div class="draw-cat ${b.category}"><div class="playoff-bucket-title">${b.level} ${b.category} &middot; ${esc(days)} Dec</div>
       <div class="bracket" style="grid-template-columns:repeat(${rounds.length},minmax(${rounds.length > 4 ? 215 : 260}px,1fr))">${rounds.map(r => `<div class="bcol"><div class="bracket-round-title">${ROUND_PLURAL[r]}</div><div class="bms">${ms.filter(m => m.round === r).sort((a, c) => (order[a.id] ?? 999) - (order[c.id] ?? 999)).map(m => matchCardHtml(m)).join('')}</div></div>`).join('')}</div></div>`;
-  }).join('') + '<div class="panel-note">Single elimination, no consolation. Winners move on automatically as results come in. In 28-team draws the winners of matches 46 (men) and 47 (women) go straight to the semi-finals.</div>';
+  }).join('') + '<div class="panel-note">Single elimination, no consolation. Winners move on automatically as results come in. Amateur: 8 men and 9 women, straight into the knock-out; in the women&rsquo;s draw W8 and W9 play a qualifier for the quarter-final against W7. Advanced 28-team draws: the winners of matches 46 (men) and 47 (women) go straight to the semi-finals.</div>';
 }
 function teamState(t) {
   const ms = AG.APP.matches.filter(m => m.side1.team === t || m.side2.team === t).sort((a, b) => ROUND_ORDER.indexOf(a.round) - ROUND_ORDER.indexOf(b.round));
@@ -323,11 +324,12 @@ function renderTeams() {
 function renderFormat() {
   const facts = AG.APP.rules.filter(r => r.value).map(r => `<p><b>${esc(r.param)}:</b> ${esc(r.value)}</p>`).join('');
   const fmtRows = [
-    ['Amateur & Advanced · Round 1 → Semi-final', 'Superset: 1 set to 9 games', 'Tie-break at 8-8', '—'],
+    ['Amateur · all rounds incl. final', 'Best of 3 sets · Star Point (deciding point at deuce)', 'Sets 1 and 2 to 6', 'Super tie-break to 10 at 1-1 (win by 2) · 60-min slot'],
+    ['Advanced · Round 1 → Semi-final', 'Superset: 1 set to 9 games', 'Tie-break at 8-8', '—'],
     ['Pro · Round 1, Quarter-final', '1 set to 9 games', 'Tie-break at 8-8', '45-min cap'],
     ['Pro men · Semi-final', 'Best of 3 sets to 6', 'Tie-break to 7 at 6-6', '90-min cap'],
     ['Pro women · Semi-final', '2 sets to 6', 'Tie-break to 7 at 6-6', '10-pt match tie-break at 1-1 · 70 min'],
-    ['All finals (Sun 20 Dec, 10:00–18:00)', 'Best of 3 sets to 6', 'Tie-break to 7 at 6-6, every set', '60 min · Pro men 95 min'],
+    ['Advanced & Pro finals (Sun 20 Dec)', 'Best of 3 sets to 6', 'Tie-break to 7 at 6-6, every set', '60 min · Pro men 95 min'],
   ];
   document.getElementById('formatContent').innerHTML = `
     <div class="day-section"><div class="day-title">Match formats</div>
