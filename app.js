@@ -286,7 +286,7 @@ function renderDraw() {
     const days = Array.from(new Set(ms.map(m => shortDay(m.date) + ' ' + m.date.slice(8).replace(/^0/, '')))).join(' · ');
     return `<div class="draw-cat ${b.category}"><div class="playoff-bucket-title">${b.level} ${b.category} &middot; ${esc(days)} Dec</div>
       <div class="bracket" style="grid-template-columns:repeat(${rounds.length},minmax(${rounds.length > 4 ? 215 : 260}px,1fr))">${rounds.map(r => `<div class="bcol"><div class="bracket-round-title">${ROUND_PLURAL[r]}</div><div class="bms">${ms.filter(m => m.round === r).sort((a, c) => (order[a.id] ?? 999) - (order[c.id] ?? 999)).map(m => matchCardHtml(m)).join('')}</div></div>`).join('')}</div></div>`;
-  }).join('') + '<div class="panel-note">Single elimination, no consolation. Winners move on automatically as results come in. Amateur: 8 men and 9 women, straight into the knock-out; in the women&rsquo;s draw W8 and W9 play a qualifier for the quarter-final against W7. Advanced 28-team draws: the winners of matches 46 (men) and 47 (women) go straight to the semi-finals.</div>';
+  }).join('') + '<div class="panel-note">Single elimination, no consolation. Winners move on automatically as results come in. Amateur: 8 men and 7 women, straight into the knock-out; in the women&rsquo;s draw W7 has a bye into the semi-final. Advanced 28-team draws: the winners of matches 46 (men) and 47 (women) go straight to the semi-finals.</div>';
 }
 function teamState(t) {
   const ms = AG.APP.matches.filter(m => m.side1.team === t || m.side2.team === t).sort((a, b) => ROUND_ORDER.indexOf(a.round) - ROUND_ORDER.indexOf(b.round));
