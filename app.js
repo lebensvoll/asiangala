@@ -129,7 +129,7 @@ function side(id, src) {
   const bw = src.match(/^Best winner (\d+) of (.+)$/i);
   if (bw) { const r = bestWinners(bw[2]), n = +bw[1];
     if (r.ok && r.list[n - 1] && !r.tied[n - 1]) { const s = r.list[n - 1].side; return { team: s.team, label: s.label, manual: false, src }; }
-    return { team: null, label: `QF winner #${n}` + (r.ok ? ' · tie, set by admin' : ' (most games)'), manual: false, src }; }
+    return { team: null, label: `QF winner #${n}` + (r.ok ? ' · tie, coin toss (set by admin)' : ' (game difference)'), manual: false, src }; }
   const mm = src.match(/^(Winner|Loser) ([A-Z]{2}-[A-Z0-9]+)$/i);
   if (mm) {
     const f = A.matchById[mm[2].toUpperCase()];
@@ -138,7 +138,7 @@ function side(id, src) {
   }
   return { team: null, label: src || 'TBD', manual: false, src };
 }
-// «Best winner N of AM-06,AM-07,…»: winners of those matches ranked by games won, then game difference.
+// «Best winner N of AM-06,AM-07,…»: winners of those matches ranked by game difference, then fewer games lost.
 // A super tie-break counts as one game for its winner. Waits until every listed match is finished; a tie that
 // still decides who goes through is left for the admin (pick the team in the match form).
 function matchGames(m) {
@@ -150,9 +150,9 @@ function matchGames(m) {
 function bestWinners(ids) {
   const ms = ids.split(/[ ,]+/).filter(Boolean).map(i => AG.APP.matchById[i.toUpperCase()]);
   if (!ms.length || ms.some(m => !m || !m.finished)) return { ok: false, list: [], tied: [] };
-  const list = ms.map(m => { const [a, b] = matchGames(m), w = m.winnerSide === 1; return { side: w ? m.side1 : m.side2, won: w ? a : b, diff: w ? a - b : b - a, m }; })
-    .sort((x, y) => y.won - x.won || y.diff - x.diff);
-  const same = (x, y) => x && y && x.won === y.won && x.diff === y.diff;
+  const list = ms.map(m => { const [a, b] = matchGames(m), w = m.winnerSide === 1; return { side: w ? m.side1 : m.side2, won: w ? a : b, lost: w ? b : a, diff: w ? a - b : b - a, m }; })
+    .sort((x, y) => y.diff - x.diff || x.lost - y.lost);
+  const same = (x, y) => x && y && x.diff === y.diff && x.lost === y.lost;
   const cut = list.length - 1; // the last place drops out
   const tied = list.map((e, i) => i < cut && (same(e, list[cut]) ) ? true : false);
   return { ok: true, list, tied };
@@ -311,7 +311,7 @@ function renderDraw() {
     const days = Array.from(new Set(ms.map(m => shortDay(m.date) + ' ' + m.date.slice(8).replace(/^0/, '')))).join(' · ');
     return `<div class="draw-cat ${b.category}"><div class="playoff-bucket-title">${b.level} ${b.category} &middot; ${esc(days)} Dec</div>
       <div class="bracket" style="grid-template-columns:repeat(${rounds.length},minmax(${rounds.length > 4 ? 215 : 260}px,1fr))">${rounds.map(r => `<div class="bcol"><div class="bracket-round-title">${ROUND_PLURAL[r]}</div><div class="bms">${ms.filter(m => m.round === r).sort((a, c) => (order[a.id] ?? 999) - (order[c.id] ?? 999)).map(m => matchCardHtml(m)).join('')}</div></div>`).join('')}</div></div>`;
-  }).join('') + '<div class="panel-note">Single elimination, no consolation. Winners move on automatically as results come in. Amateur: 8 men and 10 women, straight into the knock-out. Women play five quarter-finals; the four winners with the most games won (then the best games won minus lost; a super tie-break counts as one game) go to the semi-finals, #1 v #4 and #2 v #3. A tie that decides a place is settled by the organisers. Advanced 28-team draws: the winners of matches 46 (men) and 47 (women) go straight to the semi-finals.</div>';
+  }).join('') + '<div class="panel-note">Single elimination, no consolation. Winners move on automatically as results come in. Amateur: 8 men and 10 women, straight into the knock-out. Women play five quarter-finals; the four winners with the best game difference (games won minus lost; a super tie-break counts as one game to nil; then fewer games lost) go to the semi-finals, #1 v #4 and #2 v #3. A tie that still decides a place is settled by a coin toss. Advanced 28-team draws: the winners of matches 46 (men) and 47 (women) go straight to the semi-finals.</div>';
 }
 function teamState(t) {
   const ms = AG.APP.matches.filter(m => m.side1.team === t || m.side2.team === t).sort((a, b) => ROUND_ORDER.indexOf(a.round) - ROUND_ORDER.indexOf(b.round));
@@ -327,8 +327,8 @@ function teamState(t) {
       else {
         const bm = AG.APP.matches.find(x => [x.src1, x.src2].some(q => (q.match(/^Best winner \d+ of (.+)$/) || [])[1]?.split(/[ ,]+/).includes(last.id)));
         const r = bm && bestWinners((bm.src1.match(/^Best winner \d+ of (.+)$/) || bm.src2.match(/^Best winner \d+ of (.+)$/))[1]);
-        const lastOut = r && r.ok && r.list[r.list.length - 1].side.team === t && !r.list.slice(0, -1).some(e => e.won === r.list[r.list.length - 1].won && e.diff === r.list[r.list.length - 1].diff);
-        if (lastOut) { txt = 'Out · fewest games among quarter-final winners'; cls = 'st-out'; }
+        const lastOut = r && r.ok && r.list[r.list.length - 1].side.team === t && !r.list.slice(0, -1).some(e => e.diff === r.list[r.list.length - 1].diff && e.lost === r.list[r.list.length - 1].lost);
+        if (lastOut) { txt = 'Out · lowest game difference among quarter-final winners'; cls = 'st-out'; }
         else { txt = 'Through · waiting for the next match'; cls = 'st-alive'; }
       }
     } else { txt = `${ROUND_NAME[last.round]} · ${shortDay(last.date)} ${last.start} · ${last.court}`; cls = last.status === 'In Progress' ? 'st-alive' : ''; }
