@@ -87,6 +87,12 @@ function proSoon() {
     <div style="display:grid;gap:8px;margin:10px 0">${cats.map(c => `<div class="draw-cat ${c}" style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border:1px solid var(--border);border-radius:12px;background:var(--${c === 'Men' ? 'men' : 'women'}-bg)"><b style="font-size:16px">Pro ${c}</b><span style="color:var(--gold);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:12px">Upcoming</span></div>`).join('')}</div>
     <div class="panel-note">Pairs, draw and schedule will be published here soon.</div></div>`;
 }
+if (!HIDE_PRO && typeof document !== 'undefined') {
+  const bar = document.createElement('div');
+  bar.style.cssText = 'position:sticky;top:0;z-index:999;background:#f2c26b;color:#1a1206;font-weight:700;text-align:center;padding:10px 14px;font-size:14px;line-height:1.35';
+  bar.innerHTML = '⚠ PRO MEN and PRO WOMEN are HIDDEN on the public site (visitors see “Upcoming”). Pro edits here are saved, but not shown publicly. Ask Claude to unhide when ready.';
+  document.body.insertBefore(bar, document.body.firstChild);
+}
 const passes = (level, cat) => !(HIDE_PRO && level === 'Pro') && (AG.FILTER.level === 'All' || AG.FILTER.level === level) && (AG.FILTER.cat === 'All' || AG.FILTER.cat === cat);
 const timeSort = (a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start) || courtNo(a.court) - courtNo(b.court);
 const buckets = () => LEVELS.flatMap(l => CATS.map(c => ({ level: l, category: c }))).filter(b => passes(b.level, b.category));
