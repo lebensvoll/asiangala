@@ -434,10 +434,36 @@ function renderTeams() {
       </table></div></div>`;
   }).join('') + (f ? '' : proSoon()) || '<div class="empty-state">No pairs match.</div>';
 }
+// "Tournament at a glance" cards (16 Dec): replace the long 3_rules text block on the Format tab
+const LV_CARDS = [
+  { cls: 'lv-am', name: 'Amateur', when: 'Sun 13 Dec · from 12:00', rows: [
+    ['Pairs', '8 men · 10 women'],
+    ['Draw', 'Knockout from the quarter-finals · loser out'],
+    ['Women', '5 quarter-finals → 4 best winners by game difference* → semis #1 v #4, #2 v #3'],
+    ['Match', 'Best of 3 · Star Point at deuce · super tie-break to 10 at 1-1 · 60 min'],
+  ], foot: '* games won minus lost; a super tie-break counts as 1 game to nil; then fewer games lost; then a coin toss' },
+  { cls: 'lv-adv', name: 'Advanced', when: 'Wed 16 Dec · from 11:00', rows: [
+    ['Pairs', '16 men in 4 groups · 8 women in 2 groups'],
+    ['Groups', 'Round robin · 3 matches per pair'],
+    ['Semis', 'Men 1A v 1B, 1C v 1D · Women 1A v 2B, 1B v 2A'],
+    ['Match', '2 sets to 6 · golden point at 40-40 · tie-break to 7 at 6-6 · super tie-break to 10 at 1-1 · 60 min'],
+    ['Final', 'Sunday 20 December'],
+  ] },
+  { cls: 'lv-rank', name: 'Advanced · group places', when: 'in this order', rows: [
+    ['1', 'Match difference (won − lost)'],
+    ['2', 'Game difference (won − lost)'],
+    ['3', 'Tie-break + super tie-break points (won − lost)'],
+    ['4', 'Head-to-head'],
+    ['5', 'Still level: referee decides by a draw or a tie-break to 10'],
+  ] },
+  { cls: 'lv-court', name: 'On court', when: 'all levels', rows: [
+    ['Warm-up', '5 minutes'],
+    ['Late', 'Not on court 10 min after start → walkover 6-0, 6-0'],
+    ['Courts', '5 shared courts · at least one round of rest between matches'],
+    ['Knockout', 'Single elimination · no consolation'],
+  ] },
+];
 function renderFormat() {
-  // hidden on request (15 Dec): Pro and Finals lines stay in 3_rules but are not shown
-  const HIDE = new Set(['Pro', 'Pro semi-finals', 'Finals', 'Pro round 1 & quarter-finals', 'Pro semi-finals · men', 'Pro semi-finals · women']);
-  const facts = AG.APP.rules.filter(r => r.value && !HIDE.has(r.param)).map(r => `<p><b>${esc(r.param)}:</b> ${esc(r.value)}</p>`).join('');
   const fmtRows = [
     ['Amateur · all rounds incl. final', 'Best of 3 sets · Star Point (deciding point at deuce)', 'Sets 1 and 2 to 6', 'Super tie-break to 10 at 1-1 (win by 2) · 60-min slot'],
     ['Advanced · groups and semi-finals (Wed 16 Dec)', '2 sets to 6 · golden point at 40-40', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1 · 60-min slot'],
@@ -453,13 +479,9 @@ function renderFormat() {
         ${fmtRows.map(r => `<tr><td class="team-col">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}
       </table></div>
       <div class="panel-note" style="margin-top:10px;font-style:italic;">Formats may change at the discretion of the Tournament Director.</div></div>
-    <div class="day-section"><div class="day-title">Advanced · group standings</div><div class="group-card notice-card"><div class="notice-body">
-      <p>Men: 16 pairs in 4 groups of 4. Women: 8 pairs in 2 groups of 4. Round robin, 3 matches per pair.</p><p>2 sets to 6 · golden point at 40-40 · tie-break to 7 at 6-6 · super tie-break to 10 at one set all. Warm-up 5 minutes. A pair not on court 10 minutes after the start time loses by walkover (6-0, 6-0).</p>
-      <p>Places in each group, in this order:</p>
-      <p><b>1.</b> Match difference: won minus lost</p><p><b>2.</b> Game difference: won minus lost</p>
-      <p><b>3.</b> Point difference in tie-breaks and super tie-breaks: won minus lost</p><p><b>4.</b> Head-to-head result</p><p><b>5.</b> Still level: the referee decides by a draw or a tie-break to 10</p>
-      <p class="notice-sub">Semi-finals: men 1st A v 1st B and 1st C v 1st D · women 1st A v 2nd B and 1st B v 2nd A.</p></div></div></div>
-    <div class="day-section"><div class="day-title">Tournament</div><div class="group-card notice-card"><div class="notice-body">${facts || '<p class="notice-sub">Not available yet.</p>'}</div></div></div>
+    <div class="day-section"><div class="day-title">Tournament at a glance</div>
+      <div class="lv-grid">${LV_CARDS.map(c => `<div class="lv-card ${c.cls}"><div class="lv-head"><span class="lv-name">${c.name}</span><span class="lv-when">${c.when}</span></div>
+        <div class="lv-rows">${c.rows.map(r => `<div class="lv-row"><span class="lv-k">${r[0]}</span><span class="lv-v">${r[1]}</span></div>`).join('')}</div>${c.foot ? `<div class="lv-foot">${c.foot}</div>` : ''}</div>`).join('')}</div></div>
     <div class="panel-note" style="font-style:italic;">Format may be subject to minor changes in case of unforeseen circumstances.</div>`;
 }
 function renderAll() { computeNext(); renderDataNote(); renderChampions(); renderSchedule(); renderDraw(); renderTeams(); renderFormat(); }

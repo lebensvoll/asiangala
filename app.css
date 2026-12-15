@@ -247,3 +247,22 @@ body[data-cat="Women"] .brand-sub .red-grad { background-image: linear-gradient(
 .group-card .rank-team-line { display: inline !important; }
 .group-card .rank-team-line + .rank-team-line::before { content: ' / ' !important; color: var(--text-muted); }
 .group-card .rank-team-cell { min-height: 26px; }
+
+/* Format tab: level cards, 2 per row (16 Dec) */
+.lv-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+@media (max-width: 760px) { .lv-grid { grid-template-columns:1fr; } }
+.lv-card { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:14px 16px 12px; display:flex; flex-direction:column; gap:10px; border-top:3px solid var(--gold); }
+.lv-card.lv-am { border-top-color:#b07a45; }
+.lv-card.lv-adv, .lv-card.lv-rank { border-top-color:#c9ced8; }
+.lv-card.lv-court { border-top-color:var(--accent); }
+.lv-head { display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+.lv-name { font-weight:800; font-size:16px; color:var(--text-primary); letter-spacing:.02em; }
+.lv-when { font-size:12px; font-weight:700; color:var(--gold); text-transform:uppercase; letter-spacing:.08em; white-space:nowrap; }
+.lv-rows { display:flex; flex-direction:column; }
+.lv-row { display:grid; grid-template-columns:78px 1fr; gap:10px; padding:6px 0; border-top:1px solid rgba(217,178,90,.10); font-size:13.5px; line-height:1.4; }
+.lv-row:first-child { border-top:0; }
+.lv-k { color:var(--text-muted); font-weight:700; font-size:12px; text-transform:uppercase; letter-spacing:.06em; padding-top:1px; }
+.lv-rank .lv-row { grid-template-columns:26px 1fr; }
+.lv-rank .lv-k { display:grid; place-items:center; width:22px; height:22px; border-radius:50%; background:var(--gold-bg); color:var(--gold); font-size:12px; padding:0; letter-spacing:0; }
+.lv-v { color:var(--text-secondary); }
+.lv-foot { font-size:12px; color:var(--text-muted); font-style:italic; line-height:1.4; }
