@@ -224,3 +224,26 @@ body[data-cat="Women"] .brand-sub .red-grad { background-image: linear-gradient(
 .group-card.Women { border-color: var(--female-border); }
 .group-card.Women .group-card-head { background: color-mix(in srgb, var(--female) 25%, var(--panel)); color: var(--women-win); }
 .group-card .group-foot { padding: 8px 12px; font-size: 12.5px; color: var(--text-muted); }
+/* group tables: even columns, no squeeze on the right */
+.draw-cat .groups-grid { grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 16px; }
+.group-card table.standings { table-layout: fixed; width: 100%; }
+.group-card table.standings th, .group-card table.standings td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.group-card table.standings th:not(.team-col), .group-card table.standings td:not(.team-col) { width: 58px; padding: 9px 6px; text-align: center; }
+.group-card table.standings th:last-child, .group-card table.standings td:last-child { width: 72px; padding-right: 14px; }
+.group-card table.standings th.team-col, .group-card table.standings td.team-col { padding-left: 14px; overflow: hidden; }
+.group-card .rank-team-cell { gap: 12px; }
+.group-card .rank-team-line { display: inline; }
+.group-card .rank-team-line + .rank-team-line::before { content: ' / '; color: var(--text-muted); }
+.group-card .group-foot { padding: 10px 14px; border-top: 1px solid var(--border); }
+@media (max-width: 640px) {
+  .group-card table.standings th:not(.team-col), .group-card table.standings td:not(.team-col) { width: 40px; padding: 8px 3px; }
+  .group-card table.standings th:last-child, .group-card table.standings td:last-child { width: 54px; padding-right: 8px; }
+  .group-card table.standings th.team-col, .group-card table.standings td.team-col { width: auto; padding-left: 8px; }
+}
+.view-mobile .group-card table.standings th:not(.team-col), .view-mobile .group-card table.standings td:not(.team-col) { width: 40px; padding: 8px 3px; }
+.view-mobile .group-card table.standings th:last-child, .view-mobile .group-card table.standings td:last-child { width: 54px; padding-right: 8px; }
+.view-mobile .group-card table.standings th.team-col, .view-mobile .group-card table.standings td.team-col { width: auto; padding-left: 8px; }
+.group-card .rank-team-names { display: block !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.group-card .rank-team-line { display: inline !important; }
+.group-card .rank-team-line + .rank-team-line::before { content: ' / ' !important; color: var(--text-muted); }
+.group-card .rank-team-cell { min-height: 26px; }
