@@ -20,15 +20,21 @@ const TAB_KEY = { teams: 'Team ID', matches: 'Match ID', rules: 'Parameter' };
 const LEVELS = ['Amateur', 'Advanced', 'Pro'];
 const CATS = ['Men', 'Women'];
 const LEVEL_TIER = { Pro: 'gold', Advanced: 'silver', Amateur: 'bronze' };
-const ROUND_ORDER = ['R1', 'R2', 'QF', 'SF', 'F'];
+const GROUP_ROUNDS = ['Group A', 'Group B', 'Group C', 'Group D'];
+const ROUND_ORDER = GROUP_ROUNDS.concat(['R1', 'R2', 'QF', 'SF', 'F']);
 const ROUND_NAME = { R1: 'Round 1', R2: 'Round 2', QF: 'Quarter-final', SF: 'Semi-final', F: 'Final' };
 const ROUND_SHORT = { R1: 'Round 1', R2: 'Round 2', QF: 'QF', SF: 'SF', F: 'Final' };
 const ROUND_PLURAL = { R1: 'Round 1', R2: 'Round 2', QF: 'Quarter-finals', SF: 'Semi-finals', F: 'Final' };
+GROUP_ROUNDS.forEach(g => { ROUND_NAME[g] = g; ROUND_SHORT[g] = g; ROUND_PLURAL[g] = g; });
+const isGroup = m => GROUP_ROUNDS.includes(m.round);
 
 // Scoring per stage (from the ASIAN GALA DRAWS rules)
 function formatOf(m) {
   if (m.level === 'Amateur') return { sets: 3, games: 6, decider: 'mtb', tb: 10, label: 'Best of 3 · Star Point · super TB to 10 at 1-1' };
   if (m.round === 'F') return { sets: 3, games: 6, decider: 'set', label: 'Best of 3 sets · TB to 7 at 6-6' };
+  // Advanced groups + semi-finals: 2 sets, TB to 7 at 6-6, super TB to 10 at 1-1.
+  // S3 T1/T2 = total tie-break points won in sets 1-2 (group standings, rule 3).
+  if (m.level === 'Advanced') return { sets: 3, games: 6, decider: 'mtb', tb: 10, tbPts: true, label: '2 sets · TB to 7 at 6-6 · super TB to 10 at 1-1' };
   if (m.level === 'Pro' && m.round === 'SF') return m.category === 'Men'
     ? { sets: 3, games: 6, decider: 'set', label: 'Best of 3 sets · TB to 7 at 6-6' }
     : { sets: 3, games: 6, decider: 'mtb', tb: 10, label: '2 sets · 10-pt match TB at 1-1' };
@@ -121,11 +127,17 @@ function buildModel(raw) {
   A.matches.sort(timeSort);
   A.matchById = {}; A.matches.forEach(m => { A.matchById[m.id] = m; });
   A.rules = rowsToObjects(raw.rules, TAB_KEY.rules).map(o => ({ param: str(o['Parameter']), value: str(o['Value']) }));
-  ROUND_ORDER.forEach(r => A.matches.filter(m => m.round === r).forEach(m => { m.side1 = side(m.t1id, m.src1); m.side2 = side(m.t2id, m.src2); evaluate(m); }));
+  A.groupCache = {};
+  ROUND_ORDER.forEach(r => A.matches.filter(m => m.round === r).forEach(m => { m.side1 = side(m.t1id, m.src1, m); m.side2 = side(m.t2id, m.src2, m); evaluate(m); }));
+  A.matches.filter(m => !m.side1).forEach(m => { m.side1 = side(m.t1id, m.src1, m); m.side2 = side(m.t2id, m.src2, m); evaluate(m); });
 }
-function side(id, src) {
+function side(id, src, m) {
   const A = AG.APP;
   if (id) return { team: A.teamById[id] || null, label: A.teamById[id] ? A.teamById[id].name : id, manual: true, src };
+  const gp = m && src.match(/^(1st|2nd) (Group [A-Z])$/i);
+  if (gp) { const g = groupTable(m.level, m.category, gp[2]), n = gp[1].toLowerCase() === '1st' ? 0 : 1, r = g.rows[n];
+    if (g.complete && r && !r.open) return { team: r.team, label: r.team.name, manual: false, src };
+    return { team: null, label: `${gp[1]} ${gp[2]}` + (g.complete ? ' · level, set by admin' : ''), manual: false, src }; }
   const bw = src.match(/^Best winner (\d+) of (.+)$/i);
   if (bw) { const r = bestWinners(bw[2]), n = +bw[1];
     if (r.ok && r.list[n - 1] && !r.tied[n - 1]) { const s = r.list[n - 1].side; return { team: s.team, label: s.label, manual: false, src }; }
@@ -158,6 +170,39 @@ function bestWinners(ids) {
   return { ok: true, list, tied };
 }
 AG.bestWinners = bestWinners;
+// Group standings (Advanced): 1) match difference 2) game difference 3) tie-break + super tie-break
+// point difference (S3 = set tie-break points, TB = super tie-break) 4) head-to-head (two teams level).
+// Three or more teams still level after 1-3 are marked open: the admin picks the team in the semi-final.
+// A walkover counts as 6-0 6-0 for the winner.
+function groupTable(level, cat, g) {
+  const A = AG.APP, key = level + '|' + cat + '|' + g; if (A.groupCache && A.groupCache[key]) return A.groupCache[key];
+  const ms = A.matches.filter(m => m.level === level && m.category === cat && m.round === g);
+  const st = {}, h2h = {};
+  const rec = id => st[id] = st[id] || { team: A.teamById[id] || { id, name: id, p1: id, p2: '', named: false, pos: '' }, id, p: 0, w: 0, l: 0, gf: 0, ga: 0, pf: 0, pa: 0 };
+  ms.forEach(m => { if (m.t1id) rec(m.t1id); if (m.t2id) rec(m.t2id); });
+  ms.filter(m => m.finished && m.t1id && m.t2id).forEach(m => {
+    const a = rec(m.t1id), b = rec(m.t2id), w1 = m.winnerSide === 1;
+    let g1 = 0, g2 = 0, p1 = 0, p2 = 0;
+    if (m.status === 'Walkover') { g1 = w1 ? 12 : 0; g2 = w1 ? 0 : 12; }
+    else { m.sets.slice(0, 2).forEach(x => { g1 += x.a || 0; g2 += x.b || 0; }); p1 = (m.sets[2].a || 0) + (m.tb.a || 0); p2 = (m.sets[2].b || 0) + (m.tb.b || 0); }
+    a.p++; b.p++; (w1 ? a : b).w++; (w1 ? b : a).l++;
+    a.gf += g1; a.ga += g2; b.gf += g2; b.ga += g1; a.pf += p1; a.pa += p2; b.pf += p2; b.pa += p1;
+    h2h[m.t1id + '|' + m.t2id] = h2h[m.t2id + '|' + m.t1id] = w1 ? m.t1id : m.t2id;
+  });
+  const k = r => [r.w - r.l, r.gf - r.ga, r.pf - r.pa];
+  const cmp = (x, y) => { const a = k(x), b = k(y); for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return b[i] - a[i]; return 0; };
+  const sorted = Object.values(st).sort((x, y) => cmp(x, y) || (parseInt(x.team.pos.slice(1), 10) || 0) - (parseInt(y.team.pos.slice(1), 10) || 0));
+  const rows = []; let i = 0;
+  while (i < sorted.length) { let j = i; while (j + 1 < sorted.length && !cmp(sorted[i], sorted[j + 1])) j++;
+    let blk = sorted.slice(i, j + 1);
+    if (blk.length === 2) { const h = h2h[blk[0].id + '|' + blk[1].id]; if (h) { if (h !== blk[0].id) blk = [blk[1], blk[0]]; blk[0].h2h = blk[1].h2h = true; } else blk.forEach(r => r.open = true); }
+    else if (blk.length > 2) blk.forEach(r => r.open = true);
+    rows.push(...blk); i = j + 1; }
+  const played = ms.filter(m => m.finished).length;
+  const res = { rows, matches: ms, played, complete: ms.length > 0 && played === ms.length };
+  if (A.groupCache) A.groupCache[key] = res; return res;
+}
+AG.groupTable = groupTable;
 // Set to 6: 6-0…6-4, 7-5, 7-6 (TB at 6-6). Set to 9: 9-0…9-7, 9-8 (TB at 8-8).
 function setWinner(s, g) {
   if (s.a == null || s.b == null || s.a === s.b) return 0;
@@ -198,7 +243,7 @@ function sideLines(s) {
 }
 function scoreCells(m, k) {
   const out = [];
-  m.sets.forEach(s => { if (s.a == null && s.b == null) return; const v = k === 1 ? s.a : s.b; out.push(`<span class="sb-set">${v != null ? v : '-'}</span>`); });
+  (m.fmt.tbPts ? m.sets.slice(0, 2) : m.sets).forEach(s => { if (s.a == null && s.b == null) return; const v = k === 1 ? s.a : s.b; out.push(`<span class="sb-set">${v != null ? v : '-'}</span>`); });
   if (m.tb.a != null || m.tb.b != null) { const v = k === 1 ? m.tb.a : m.tb.b; out.push(`<span class="sb-set sb-stb"><small>TB</small>${v != null ? v : '-'}</span>`); }
   return out.join('');
 }
@@ -302,27 +347,49 @@ function renderSchedule() {
 function renderDraw() {
   const wrap = document.getElementById('drawContent');
   wrap.innerHTML = buckets().map(b => {
-    const ms = AG.APP.matches.filter(m => m.level === b.level && m.category === b.category); if (!ms.length) return '';
+    const all = AG.APP.matches.filter(m => m.level === b.level && m.category === b.category); if (!all.length) return '';
+    const ms = all.filter(m => !isGroup(m)), gs = GROUP_ROUNDS.filter(g => all.some(m => m.round === g));
+    const groupsHtml = gs.length ? `<div class="groups-grid">${gs.map(g => groupCardHtml(b.level, b.category, g)).join('')}</div>` : '';
     const rounds = ROUND_ORDER.filter(r => ms.some(m => m.round === r));
     // bracket order: walk back from the final, upper half first, so every match sits next to the one it feeds
     const order = {}; let k = 0;
     const walk = id => { const m = AG.APP.matchById[id]; if (!m || order[id] != null) return; [m.src1, m.src2].forEach(s => { const x = (s.match(/^Winner (\S+)$/) || [])[1]; if (x) walk(x); const b = (s.match(/^Best winner \d+ of (.+)$/) || [])[1]; if (b) b.split(/[ ,]+/).forEach(walk); }); order[id] = k++; };
     ms.filter(m => m.round === 'F').forEach(m => walk(m.id));
-    const days = Array.from(new Set(ms.map(m => shortDay(m.date) + ' ' + m.date.slice(8).replace(/^0/, '')))).join(' · ');
-    return `<div class="draw-cat ${b.category}"><div class="playoff-bucket-title">${b.level} ${b.category} &middot; ${esc(days)} Dec</div>
+    const days = Array.from(new Set(all.map(m => shortDay(m.date) + ' ' + m.date.slice(8).replace(/^0/, '')))).join(' · ');
+    return `<div class="draw-cat ${b.category}"><div class="playoff-bucket-title">${b.level} ${b.category} &middot; ${esc(days)} Dec</div>${groupsHtml}
       <div class="bracket" style="grid-template-columns:repeat(${rounds.length},minmax(${rounds.length > 4 ? 215 : 260}px,1fr))">${rounds.map(r => `<div class="bcol"><div class="bracket-round-title">${ROUND_PLURAL[r]}</div><div class="bms">${ms.filter(m => m.round === r).sort((a, c) => (order[a.id] ?? 999) - (order[c.id] ?? 999)).map(m => matchCardHtml(m)).join('')}</div></div>`).join('')}</div></div>`;
-  }).join('') + '<div class="panel-note">Single elimination, no consolation. Winners move on automatically as results come in. Amateur: 8 men and 10 women, straight into the knock-out. Women play five quarter-finals; the four winners with the best game difference (games won minus lost; a super tie-break counts as one game to nil; then fewer games lost) go to the semi-finals, #1 v #4 and #2 v #3. A tie that still decides a place is settled by a coin toss. Advanced 28-team draws: the winners of matches 46 (men) and 47 (women) go straight to the semi-finals.</div>';
+  }).join('') + '<div class="panel-note">Single elimination, no consolation. Winners move on automatically as results come in. Amateur: 8 men and 10 women, straight into the knock-out. Women play five quarter-finals; the four winners with the best game difference (games won minus lost; a super tie-break counts as one game to nil; then fewer games lost) go to the semi-finals, #1 v #4 and #2 v #3. A tie that still decides a place is settled by a coin toss. Advanced: round robin in groups of four. Men: the four group winners play the semi-finals, 1st A v 1st B and 1st C v 1st D. Women: the top two of each group, 1st A v 2nd B and 1st B v 2nd A. Group places: 1) match difference, 2) game difference, 3) point difference in tie-breaks and super tie-breaks, 4) head-to-head.</div>';
+}
+function groupCardHtml(level, cat, g) {
+  const gi = groupTable(level, cat, g), q = cat === 'Men' ? 1 : 2;
+  return `<div class="group-card ${cat}">
+    <div class="group-card-head"><span>${esc(level)} ${esc(cat)} &middot; ${esc(g)}</span><span class="tier-tag">${gi.played}/${gi.matches.length} played</span></div>
+    <table class="standings">
+      <tr><th class="team-col">Pair</th><th>W</th><th>L</th><th>Games</th><th>TB pts</th></tr>
+      ${gi.rows.map((s, i) => `<tr class="clickable ${i < q && s.p ? 'rank-1' : ''}" data-team="${esc(s.id)}">
+        <td class="team-col"><div class="rank-team-cell"><span class="rank-badge">${i + 1}</span><span class="rank-team-names">${s.team.named ? `<span class="rank-team-line">${esc(s.team.p1)}</span>${s.team.p2 ? `<span class="rank-team-line">${esc(s.team.p2)}</span>` : ''}` : `<span class="rank-team-line" style="color:var(--text-muted)">${esc(s.team.name)}</span>`}</span>${s.open && gi.complete ? '<span class="level-mark" title="Level on rules 1-3: set by the referee">=</span>' : ''}</div></td>
+        <td>${s.w}</td><td>${s.l}</td><td>${s.gf}-${s.ga}</td><td>${s.pf}-${s.pa}</td></tr>`).join('')}
+    </table>
+    <div class="group-foot">${gi.complete ? (cat === 'Men' ? `Group winner: <b>${esc(gi.rows[0].team.name)}</b>` : `Through: <b>${esc(gi.rows[0].team.name)}</b> and <b>${esc(gi.rows[1].team.name)}</b>`) : (cat === 'Men' ? 'Winner goes to the semi-finals' : 'Top two go to the semi-finals')}</div>
+  </div>`;
 }
 function teamState(t) {
   const ms = AG.APP.matches.filter(m => m.side1.team === t || m.side2.team === t).sort((a, b) => ROUND_ORDER.indexOf(a.round) - ROUND_ORDER.indexOf(b.round));
   const last = ms[ms.length - 1], done = ms.filter(m => m.finished);
   const won = done.filter(m => (m.winnerSide === 1 ? m.side1 : m.side2).team === t).length;
-  let gf = 0, ga = 0; done.forEach(m => { const me = m.side1.team === t ? 1 : 2; m.sets.forEach(s => { if (s.a == null || s.b == null) return; gf += me === 1 ? s.a : s.b; ga += me === 1 ? s.b : s.a; }); });
+  let gf = 0, ga = 0; done.forEach(m => { const me = m.side1.team === t ? 1 : 2; (m.fmt.tbPts ? m.sets.slice(0, 2) : m.sets).forEach(s => { if (s.a == null || s.b == null) return; gf += me === 1 ? s.a : s.b; ga += me === 1 ? s.b : s.a; }); });
   let txt = t.seed ? 'Seed · starts in QF' : '', cls = '';
   if (last) {
     if (last.finished) {
       const w = (last.winnerSide === 1 ? last.side1 : last.side2).team === t;
-      if (w && last.round === 'F') { txt = 'Champions'; cls = 'st-champ'; }
+      if (isGroup(last)) {
+        const gi = groupTable(t.level, t.category, last.round), at = gi.rows.findIndex(r => r.team === t), q = t.category === 'Men' ? 1 : 2;
+        if (!gi.complete) { txt = `${last.round} · ${gi.rows[at] ? gi.rows[at].p : 0} of 3 played`; cls = 'st-alive'; }
+        else if (at < q && !gi.rows[at].open) { txt = `${at === 0 ? '1st' : '2nd'} in ${last.round} · semi-final`; cls = 'st-alive'; }
+        else if (gi.rows[at] && gi.rows[at].open) { txt = `${last.round} · level, decided by the referee`; }
+        else { txt = `Out · ${at + 1}${['st', 'nd', 'rd', 'th'][Math.min(at, 3)]} in ${last.round}`; cls = 'st-out'; }
+      }
+      else if (w && last.round === 'F') { txt = 'Champions'; cls = 'st-champ'; }
       else if (!w) { txt = 'Out · ' + ROUND_NAME[last.round]; cls = 'st-out'; }
       else {
         const bm = AG.APP.matches.find(x => [x.src1, x.src2].some(q => (q.match(/^Best winner \d+ of (.+)$/) || [])[1]?.split(/[ ,]+/).includes(last.id)));
@@ -331,7 +398,7 @@ function teamState(t) {
         if (lastOut) { txt = 'Out · lowest game difference among quarter-final winners'; cls = 'st-out'; }
         else { txt = 'Through · waiting for the next match'; cls = 'st-alive'; }
       }
-    } else { txt = `${ROUND_NAME[last.round]} · ${shortDay(last.date)} ${last.start} · ${last.court}`; cls = last.status === 'In Progress' ? 'st-alive' : ''; }
+    } else { const nx = ms.find(m => !m.finished) || last; txt = `${ROUND_NAME[nx.round]} · ${shortDay(nx.date)} ${nx.start} · ${nx.court}`; cls = last.status === 'In Progress' ? 'st-alive' : ''; }
   }
   return { p: done.length, w: won, gf, ga, txt, cls };
 }
@@ -356,7 +423,7 @@ function renderFormat() {
   const facts = AG.APP.rules.filter(r => r.value).map(r => `<p><b>${esc(r.param)}:</b> ${esc(r.value)}</p>`).join('');
   const fmtRows = [
     ['Amateur · all rounds incl. final', 'Best of 3 sets · Star Point (deciding point at deuce)', 'Sets 1 and 2 to 6', 'Super tie-break to 10 at 1-1 (win by 2) · 60-min slot'],
-    ['Advanced · Round 1 → Semi-final', 'Superset: 1 set to 9 games', 'Tie-break at 8-8', '—'],
+    ['Advanced · groups and semi-finals (Wed 16 Dec)', '2 sets to 6', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1 · 60-min slot'],
     ['Pro · Round 1, Quarter-final', '1 set to 9 games', 'Tie-break at 8-8', '45-min cap'],
     ['Pro men · Semi-final', 'Best of 3 sets to 6', 'Tie-break to 7 at 6-6', '90-min cap'],
     ['Pro women · Semi-final', '2 sets to 6', 'Tie-break to 7 at 6-6', '10-pt match tie-break at 1-1 · 70 min'],
@@ -368,6 +435,12 @@ function renderFormat() {
         <tr><th class="team-col">Stage</th><th>Format</th><th>Tie-break</th><th>Decider / cap</th></tr>
         ${fmtRows.map(r => `<tr><td class="team-col">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}
       </table></div></div>
+    <div class="day-section"><div class="day-title">Advanced · group standings</div><div class="group-card notice-card"><div class="notice-body">
+      <p>Men: 16 pairs in 4 groups of 4. Women: 8 pairs in 2 groups of 4. Round robin, 3 matches per pair.</p>
+      <p>Places in each group, in this order:</p>
+      <p><b>1.</b> Match difference: won minus lost</p><p><b>2.</b> Game difference: won minus lost</p>
+      <p><b>3.</b> Point difference in tie-breaks and super tie-breaks: won minus lost</p><p><b>4.</b> Head-to-head result</p>
+      <p class="notice-sub">Semi-finals: men 1st A v 1st B and 1st C v 1st D · women 1st A v 2nd B and 1st B v 2nd A.</p></div></div></div>
     <div class="day-section"><div class="day-title">Tournament</div><div class="group-card notice-card"><div class="notice-body">${facts || '<p class="notice-sub">Not available yet.</p>'}</div></div></div>
     <div class="panel-note" style="font-style:italic;">Format may be subject to minor changes in case of unforeseen circumstances.</div>`;
 }

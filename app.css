@@ -216,3 +216,11 @@ body[data-cat="Women"] .brand-sub .red-grad { background-image: linear-gradient(
 .rank-team-cell { gap: 12px; }
 .rank-badge { flex-shrink: 0; width: auto; min-width: 32px; padding: 0 4px; margin-right: 0; }
 @media (max-width: 600px) { .rank-team-cell { gap: 8px; } }
+
+/* Advanced groups (15 Dec 2026) */
+.draw-cat .groups-grid { margin: 4px 0 16px; }
+.group-card.Men { border-color: var(--male-border); }
+.group-card.Men .group-card-head { background: color-mix(in srgb, var(--male) 22%, var(--panel)); color: var(--men-win); }
+.group-card.Women { border-color: var(--female-border); }
+.group-card.Women .group-card-head { background: color-mix(in srgb, var(--female) 25%, var(--panel)); color: var(--women-win); }
+.group-card .group-foot { padding: 8px 12px; font-size: 12.5px; color: var(--text-muted); }

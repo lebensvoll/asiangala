@@ -98,13 +98,14 @@
     document.getElementById('mdNum').textContent = m.id;
     const sp = document.getElementById('mdStatus'); sp.textContent = m.status; sp.className = 'status-pill ' + m.status.replace(/\s+/g, '');
     document.getElementById('mdTime').textContent = `${U.dayLabel(m.date)} · ${m.start} · ${m.court} · ${fmt.label}`;
-    const max = h => h.startsWith('TB') ? 40 : fmt.games + 1;
+    const max = h => h.startsWith('TB') || (fmt.tbPts && h.startsWith('S3')) ? 40 : fmt.games + 1;
     const stepper = h => `<span class="adm-stepper" data-h="${h}"><button type="button" data-d="-1" aria-label="minus">−</button><input inputmode="numeric" value="${esc(f[h])}" aria-label="${h}"><button type="button" data-d="1" aria-label="plus">+</button></span>`;
     const setBox = (title, a, b, cls) => `<div class="adm-set ${cls || ''}"><div class="adm-set-title">${title}</div>
       <div class="adm-score-row"><span class="who" title="${esc(name(1))}">${esc(name(1))}</span>${stepper(a)}</div>
       <div class="adm-score-row"><span class="who" title="${esc(name(2))}">${esc(name(2))}</span>${stepper(b)}</div></div>`;
     let boxes;
     if (fmt.sets === 1) boxes = setBox(`Set · to ${fmt.games} (tie-break at ${fmt.games - 1}-${fmt.games - 1})`, 'S1 T1', 'S1 T2');
+    else if (fmt.tbPts) boxes = setBox('Set 1 · to 6 · TB to 7 at 6-6', 'S1 T1', 'S1 T2') + setBox('Set 2 · to 6 · TB to 7 at 6-6', 'S2 T1', 'S2 T2') + setBox(`Super tie-break to ${fmt.tb} · only at one set all`, 'TB T1', 'TB T2', 'adm-deciding') + setBox('Tie-break points in sets 1-2 · total per pair, only if a set went 7-6 (group standings)', 'S3 T1', 'S3 T2');
     else if (fmt.decider === 'mtb') boxes = setBox('Set 1 · to 6', 'S1 T1', 'S1 T2') + setBox('Set 2 · to 6', 'S2 T1', 'S2 T2') + setBox(`Match tie-break to ${fmt.tb} · only at one set all`, 'TB T1', 'TB T2', 'adm-deciding');
     else boxes = setBox('Set 1 · to 6 · TB at 6-6', 'S1 T1', 'S1 T2') + setBox('Set 2 · to 6 · TB at 6-6', 'S2 T1', 'S2 T2') + setBox('Set 3 · only at one set all', 'S3 T1', 'S3 T2', 'adm-deciding');
     const teamSel = k => { const src = k === 1 ? m.src1 : m.src2, cur = f[`Team ${k} ID`];
