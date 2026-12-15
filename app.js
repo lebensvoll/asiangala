@@ -420,7 +420,9 @@ function renderTeams() {
   }).join('') || '<div class="empty-state">No pairs match.</div>';
 }
 function renderFormat() {
-  const facts = AG.APP.rules.filter(r => r.value).map(r => `<p><b>${esc(r.param)}:</b> ${esc(r.value)}</p>`).join('');
+  // hidden on request (15 Dec): Pro and Finals lines stay in 3_rules but are not shown
+  const HIDE = new Set(['Pro', 'Pro semi-finals', 'Finals', 'Pro round 1 & quarter-finals', 'Pro semi-finals · men', 'Pro semi-finals · women']);
+  const facts = AG.APP.rules.filter(r => r.value && !HIDE.has(r.param)).map(r => `<p><b>${esc(r.param)}:</b> ${esc(r.value)}</p>`).join('');
   const fmtRows = [
     ['Amateur · all rounds incl. final', 'Best of 3 sets · Star Point (deciding point at deuce)', 'Sets 1 and 2 to 6', 'Super tie-break to 10 at 1-1 (win by 2) · 60-min slot'],
     ['Advanced · groups and semi-finals (Wed 16 Dec)', '2 sets to 6 · golden point at 40-40', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1 · 60-min slot'],
