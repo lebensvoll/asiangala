@@ -84,8 +84,7 @@ function proSoon() {
   if (!HIDE_PRO || !(AG.FILTER.level === 'All' || AG.FILTER.level === 'Pro')) return '';
   const cats = CATS.filter(c => AG.FILTER.cat === 'All' || AG.FILTER.cat === c);
   return `<div class="day-section" style="margin-top:18px"><div class="day-title">Pro &middot; Thursday 17 December</div>
-    <div style="display:grid;gap:8px;margin:10px 0">${cats.map(c => `<div class="draw-cat ${c}" style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border:1px solid var(--border);border-radius:12px;background:var(--${c === 'Men' ? 'men' : 'women'}-bg)"><b style="font-size:16px">Pro ${c}</b><span style="color:var(--gold);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:12px">Upcoming</span></div>`).join('')}</div>
-    <div class="panel-note">Pairs, draw and schedule will be published here soon.</div></div>`;
+    <div style="display:grid;gap:8px;margin:10px 0">${cats.map(c => `<div class="draw-cat ${c}" style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border:1px solid var(--border);border-radius:12px;background:var(--${c === 'Men' ? 'men' : 'women'}-bg)"><b style="font-size:16px">Pro ${c}</b><span style="color:var(--gold);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:12px">Upcoming</span></div>`).join('')}</div></div>`;
 }
 if (!HIDE_PRO && typeof document !== 'undefined') {
   const bar = document.createElement('div');
@@ -374,7 +373,7 @@ function renderDraw() {
     const days = Array.from(new Set(all.map(m => shortDay(m.date) + ' ' + m.date.slice(8).replace(/^0/, '')))).join(' · ');
     return `<div class="draw-cat ${b.category}"><div class="playoff-bucket-title">${b.level} ${b.category} &middot; ${esc(days)} Dec</div>${groupsHtml}
       <div class="bracket" style="grid-template-columns:repeat(${rounds.length},minmax(${rounds.length > 4 ? 215 : 260}px,1fr))">${rounds.map(r => `<div class="bcol"><div class="bracket-round-title">${ROUND_PLURAL[r]}</div><div class="bms">${ms.filter(m => m.round === r).sort((a, c) => (order[a.id] ?? 999) - (order[c.id] ?? 999)).map(m => matchCardHtml(m)).join('')}</div></div>`).join('')}</div></div>`;
-  }).join('') + proSoon() + '<div class="panel-note">Single elimination, no consolation. Winners move on automatically as results come in. Amateur: 8 men and 10 women, straight into the knock-out. Women play five quarter-finals; the four winners with the best game difference (games won minus lost; a super tie-break counts as one game to nil; then fewer games lost) go to the semi-finals, #1 v #4 and #2 v #3. A tie that still decides a place is settled by a coin toss. Advanced: round robin in groups of four. Men: the four group winners play the semi-finals, 1st A v 1st B and 1st C v 1st D. Women: the top two of each group, 1st A v 2nd B and 1st B v 2nd A. Group places: 1) match difference, 2) game difference, 3) point difference in tie-breaks and super tie-breaks, 4) head-to-head, 5) still level: the referee decides by a draw or a tie-break to 10.</div>';
+  }).join('') + proSoon();
 }
 function groupCardHtml(level, cat, g) {
   const gi = groupTable(level, cat, g), q = cat === 'Men' ? 1 : 2;
