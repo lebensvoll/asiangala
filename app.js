@@ -437,13 +437,11 @@ function renderTeams() {
 // "Tournament at a glance" cards (16 Dec): replace the long 3_rules text block on the Format tab
 const LV_CARDS = [
   { cls: 'lv-am', name: 'Amateur', when: 'Sun 13 Dec · from 12:00', rows: [
-    ['Pairs', '8 men · 10 women'],
-    ['Draw', 'Knockout from the quarter-finals · loser out'],
+    ['Draw', 'Knockout from the quarter-finals'],
     ['Women', '5 quarter-finals → 4 best winners by game difference* → semis #1 v #4, #2 v #3'],
     ['Match', 'Best of 3 · Star Point at deuce · super tie-break to 10 at 1-1 · 60 min'],
   ], foot: '* games won minus lost; a super tie-break counts as 1 game to nil; then fewer games lost; then a coin toss' },
   { cls: 'lv-adv', name: 'Advanced', when: 'Wed 16 Dec · from 11:00', rows: [
-    ['Pairs', '16 men in 4 groups · 8 women in 2 groups'],
     ['Groups', 'Round robin · 3 matches per pair'],
     ['Semis', 'Men 1A v 1B, 1C v 1D · Women 1A v 2B, 1B v 2A'],
     ['Match', '2 sets to 6 · golden point at 40-40 · tie-break to 7 at 6-6 · super tie-break to 10 at 1-1 · 60 min'],
