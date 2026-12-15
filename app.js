@@ -34,7 +34,7 @@ function formatOf(m) {
   if (m.round === 'F') return { sets: 3, games: 6, decider: 'set', label: 'Best of 3 sets · TB to 7 at 6-6' };
   // Advanced groups + semi-finals: 2 sets, TB to 7 at 6-6, super TB to 10 at 1-1.
   // S3 T1/T2 = total tie-break points won in sets 1-2 (group standings, rule 3).
-  if (m.level === 'Advanced') return { sets: 3, games: 6, decider: 'mtb', tb: 10, tbPts: true, label: '2 sets · TB to 7 at 6-6 · super TB to 10 at 1-1' };
+  if (m.level === 'Advanced') return { sets: 3, games: 6, decider: 'mtb', tb: 10, tbPts: true, label: '2 sets · golden point · TB to 7 at 6-6 · super TB to 10 at 1-1' };
   if (m.level === 'Pro' && m.round === 'SF') return m.category === 'Men'
     ? { sets: 3, games: 6, decider: 'set', label: 'Best of 3 sets · TB to 7 at 6-6' }
     : { sets: 3, games: 6, decider: 'mtb', tb: 10, label: '2 sets · 10-pt match TB at 1-1' };
@@ -358,7 +358,7 @@ function renderDraw() {
     const days = Array.from(new Set(all.map(m => shortDay(m.date) + ' ' + m.date.slice(8).replace(/^0/, '')))).join(' · ');
     return `<div class="draw-cat ${b.category}"><div class="playoff-bucket-title">${b.level} ${b.category} &middot; ${esc(days)} Dec</div>${groupsHtml}
       <div class="bracket" style="grid-template-columns:repeat(${rounds.length},minmax(${rounds.length > 4 ? 215 : 260}px,1fr))">${rounds.map(r => `<div class="bcol"><div class="bracket-round-title">${ROUND_PLURAL[r]}</div><div class="bms">${ms.filter(m => m.round === r).sort((a, c) => (order[a.id] ?? 999) - (order[c.id] ?? 999)).map(m => matchCardHtml(m)).join('')}</div></div>`).join('')}</div></div>`;
-  }).join('') + '<div class="panel-note">Single elimination, no consolation. Winners move on automatically as results come in. Amateur: 8 men and 10 women, straight into the knock-out. Women play five quarter-finals; the four winners with the best game difference (games won minus lost; a super tie-break counts as one game to nil; then fewer games lost) go to the semi-finals, #1 v #4 and #2 v #3. A tie that still decides a place is settled by a coin toss. Advanced: round robin in groups of four. Men: the four group winners play the semi-finals, 1st A v 1st B and 1st C v 1st D. Women: the top two of each group, 1st A v 2nd B and 1st B v 2nd A. Group places: 1) match difference, 2) game difference, 3) point difference in tie-breaks and super tie-breaks, 4) head-to-head.</div>';
+  }).join('') + '<div class="panel-note">Single elimination, no consolation. Winners move on automatically as results come in. Amateur: 8 men and 10 women, straight into the knock-out. Women play five quarter-finals; the four winners with the best game difference (games won minus lost; a super tie-break counts as one game to nil; then fewer games lost) go to the semi-finals, #1 v #4 and #2 v #3. A tie that still decides a place is settled by a coin toss. Advanced: round robin in groups of four. Men: the four group winners play the semi-finals, 1st A v 1st B and 1st C v 1st D. Women: the top two of each group, 1st A v 2nd B and 1st B v 2nd A. Group places: 1) match difference, 2) game difference, 3) point difference in tie-breaks and super tie-breaks, 4) head-to-head, 5) still level: the referee decides by a draw or a tie-break to 10.</div>';
 }
 function groupCardHtml(level, cat, g) {
   const gi = groupTable(level, cat, g), q = cat === 'Men' ? 1 : 2;
@@ -367,7 +367,7 @@ function groupCardHtml(level, cat, g) {
     <table class="standings">
       <tr><th class="team-col">Pair</th><th>W</th><th>L</th><th>Games</th><th>TB pts</th></tr>
       ${gi.rows.map((s, i) => `<tr class="clickable ${i < q && s.p ? 'rank-1' : ''}" data-team="${esc(s.id)}">
-        <td class="team-col"><div class="rank-team-cell"><span class="rank-badge">${i + 1}</span><span class="rank-team-names">${s.team.named ? `<span class="rank-team-line">${esc(s.team.p1)}</span>${s.team.p2 ? `<span class="rank-team-line">${esc(s.team.p2)}</span>` : ''}` : `<span class="rank-team-line" style="color:var(--text-muted)">${esc(s.team.name)}</span>`}</span>${s.open && gi.complete ? '<span class="level-mark" title="Level on rules 1-3: set by the referee">=</span>' : ''}</div></td>
+        <td class="team-col"><div class="rank-team-cell"><span class="rank-badge">${i + 1}</span><span class="rank-team-names">${s.team.named ? `<span class="rank-team-line">${esc(s.team.p1)}</span>${s.team.p2 ? `<span class="rank-team-line">${esc(s.team.p2)}</span>` : ''}` : `<span class="rank-team-line" style="color:var(--text-muted)">${esc(s.team.name)}</span>`}</span>${s.open && gi.complete ? '<span class="level-mark" title="Level on rules 1-4: the referee decides by a draw or a tie-break to 10">=</span>' : ''}</div></td>
         <td>${s.w}</td><td>${s.l}</td><td>${s.gf}-${s.ga}</td><td>${s.pf}-${s.pa}</td></tr>`).join('')}
     </table>
     <div class="group-foot">${gi.complete ? (cat === 'Men' ? `Group winner: <b>${esc(gi.rows[0].team.name)}</b>` : `Through: <b>${esc(gi.rows[0].team.name)}</b> and <b>${esc(gi.rows[1].team.name)}</b>`) : (cat === 'Men' ? 'Winner goes to the semi-finals' : 'Top two go to the semi-finals')}</div>
@@ -386,7 +386,7 @@ function teamState(t) {
         const gi = groupTable(t.level, t.category, last.round), at = gi.rows.findIndex(r => r.team === t), q = t.category === 'Men' ? 1 : 2;
         if (!gi.complete) { txt = `${last.round} · ${gi.rows[at] ? gi.rows[at].p : 0} of 3 played`; cls = 'st-alive'; }
         else if (at < q && !gi.rows[at].open) { txt = `${at === 0 ? '1st' : '2nd'} in ${last.round} · semi-final`; cls = 'st-alive'; }
-        else if (gi.rows[at] && gi.rows[at].open) { txt = `${last.round} · level, decided by the referee`; }
+        else if (gi.rows[at] && gi.rows[at].open) { txt = `${last.round} · level: referee decides (draw or tie-break to 10)`; }
         else { txt = `Out · ${at + 1}${['st', 'nd', 'rd', 'th'][Math.min(at, 3)]} in ${last.round}`; cls = 'st-out'; }
       }
       else if (w && last.round === 'F') { txt = 'Champions'; cls = 'st-champ'; }
@@ -423,7 +423,7 @@ function renderFormat() {
   const facts = AG.APP.rules.filter(r => r.value).map(r => `<p><b>${esc(r.param)}:</b> ${esc(r.value)}</p>`).join('');
   const fmtRows = [
     ['Amateur · all rounds incl. final', 'Best of 3 sets · Star Point (deciding point at deuce)', 'Sets 1 and 2 to 6', 'Super tie-break to 10 at 1-1 (win by 2) · 60-min slot'],
-    ['Advanced · groups and semi-finals (Wed 16 Dec)', '2 sets to 6', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1 · 60-min slot'],
+    ['Advanced · groups and semi-finals (Wed 16 Dec)', '2 sets to 6 · golden point at 40-40', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1 · 60-min slot'],
     ['Pro · Round 1, Quarter-final', '1 set to 9 games', 'Tie-break at 8-8', '45-min cap'],
     ['Pro men · Semi-final', 'Best of 3 sets to 6', 'Tie-break to 7 at 6-6', '90-min cap'],
     ['Pro women · Semi-final', '2 sets to 6', 'Tie-break to 7 at 6-6', '10-pt match tie-break at 1-1 · 70 min'],
@@ -436,10 +436,10 @@ function renderFormat() {
         ${fmtRows.map(r => `<tr><td class="team-col">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}
       </table></div></div>
     <div class="day-section"><div class="day-title">Advanced · group standings</div><div class="group-card notice-card"><div class="notice-body">
-      <p>Men: 16 pairs in 4 groups of 4. Women: 8 pairs in 2 groups of 4. Round robin, 3 matches per pair.</p>
+      <p>Men: 16 pairs in 4 groups of 4. Women: 8 pairs in 2 groups of 4. Round robin, 3 matches per pair.</p><p>2 sets to 6 · golden point at 40-40 · tie-break to 7 at 6-6 · super tie-break to 10 at one set all. Warm-up 5 minutes. A pair not on court 10 minutes after the start time loses by walkover (6-0, 6-0).</p>
       <p>Places in each group, in this order:</p>
       <p><b>1.</b> Match difference: won minus lost</p><p><b>2.</b> Game difference: won minus lost</p>
-      <p><b>3.</b> Point difference in tie-breaks and super tie-breaks: won minus lost</p><p><b>4.</b> Head-to-head result</p>
+      <p><b>3.</b> Point difference in tie-breaks and super tie-breaks: won minus lost</p><p><b>4.</b> Head-to-head result</p><p><b>5.</b> Still level: the referee decides by a draw or a tie-break to 10</p>
       <p class="notice-sub">Semi-finals: men 1st A v 1st B and 1st C v 1st D · women 1st A v 2nd B and 1st B v 2nd A.</p></div></div></div>
     <div class="day-section"><div class="day-title">Tournament</div><div class="group-card notice-card"><div class="notice-body">${facts || '<p class="notice-sub">Not available yet.</p>'}</div></div></div>
     <div class="panel-note" style="font-style:italic;">Format may be subject to minor changes in case of unforeseen circumstances.</div>`;
