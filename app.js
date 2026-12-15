@@ -415,8 +415,13 @@ function teamState(t) {
       }
     } else { const nx = ms.find(m => !m.finished) || last; txt = `${ROUND_NAME[nx.round]} · ${shortDay(nx.date)} ${nx.start} · ${nx.court}`; cls = last.status === 'In Progress' ? 'st-alive' : ''; }
   }
+  const ov = STATUS_OVERRIDE[t.id]; if (ov) { txt = ov.txt; cls = ov.cls; }
   return { p: done.length, w: won, gf, ga, txt, cls };
 }
+// manual status lines (Teams tab), set by the organiser
+const STATUS_OVERRIDE = {
+  'AM-W06': { txt: 'Out · lost the deciding play-off set for a semi-final place to W3 (Christine Bermas / Mayumi Toribio)', cls: 'st-out' },
+};
 function renderTeams() {
   const wrap = document.getElementById('teamsList');
   const f = (document.getElementById('teamSearch').value || '').trim().toLowerCase();
