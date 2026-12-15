@@ -77,7 +77,17 @@ const shortDay = ds => { const d = new Date(ds + 'T12:00:00'); return isNaN(d) ?
 function normTime(t) { t = str(t); const m = t.match(/^(\d{1,2}):(\d{2})/); return m ? m[1].padStart(2, '0') + ':' + m[2] : t; }
 function normDate(d) { d = str(d); if (/^\d{4}-\d{2}-\d{2}/.test(d)) return d.slice(0, 10); const m = d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : d; }
 const courtNo = c => { const m = str(c).match(/(\d+)/); return m ? +m[1] : 0; };
-const passes = (level, cat) => (AG.FILTER.level === 'All' || AG.FILTER.level === level) && (AG.FILTER.cat === 'All' || AG.FILTER.cat === cat);
+// Pro is hidden on the public site for now (15 Dec); admin still sees it
+const HIDE_PRO = typeof location === 'undefined' || !/admin/.test(location.pathname || '');
+const pub = ms => ms.filter(m => !(HIDE_PRO && m.level === 'Pro'));
+function proSoon() {
+  if (!HIDE_PRO || !(AG.FILTER.level === 'All' || AG.FILTER.level === 'Pro')) return '';
+  const cats = CATS.filter(c => AG.FILTER.cat === 'All' || AG.FILTER.cat === c);
+  return `<div class="day-section" style="margin-top:18px"><div class="day-title">Pro &middot; Thursday 17 December</div>
+    <div style="display:grid;gap:8px;margin:10px 0">${cats.map(c => `<div class="draw-cat ${c}" style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border:1px solid var(--border);border-radius:12px;background:var(--${c === 'Men' ? 'men' : 'women'}-bg)"><b style="font-size:16px">Pro ${c}</b><span style="color:var(--gold);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:12px">Upcoming</span></div>`).join('')}</div>
+    <div class="panel-note">Pairs, draw and schedule will be published here soon.</div></div>`;
+}
+const passes = (level, cat) => !(HIDE_PRO && level === 'Pro') && (AG.FILTER.level === 'All' || AG.FILTER.level === level) && (AG.FILTER.cat === 'All' || AG.FILTER.cat === cat);
 const timeSort = (a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start) || courtNo(a.court) - courtNo(b.court);
 const buckets = () => LEVELS.flatMap(l => CATS.map(c => ({ level: l, category: c }))).filter(b => passes(b.level, b.category));
 AG.util = { esc, num, str, dayLabel, shortDay, normTime, normDate, bkkDate, bkkTime, parseCSV };
@@ -285,7 +295,7 @@ function fmtCountdown(ms) { const s = Math.max(0, Math.floor(ms / 1000)), d = Ma
 function renderDataNote() {
   const el = document.getElementById('dataNote'); if (!el) return;
   if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
-  const A = AG.APP, now = new Date(), played = A.matches.filter(m => m.finished).length, all = A.matches.length;
+  const A = AG.APP, now = new Date(), PM = pub(A.matches), played = PM.filter(m => m.finished).length, all = PM.length;
   const src = A.live ? '' : '<span class="data-note-detail"> &middot; offline copy of the draw</span>';
   if ((all && played === all) || now > CONFIG.end) {
     el.className = 'data-note complete';
@@ -295,7 +305,7 @@ function renderDataNote() {
     el.innerHTML = `<span class="dot"></span> Starts in <b id="liveClock">${fmtCountdown(CONFIG.start - now)}</b><span class="data-note-detail"> &middot; ${esc(CONFIG.startLabel)}</span>${src}`;
     clockTimer = setInterval(() => { const n = new Date(); if (n >= CONFIG.start) return renderDataNote(); const c = document.getElementById('liveClock'); if (c) c.textContent = fmtCountdown(CONFIG.start - n); }, 1000);
   } else {
-    const onCourt = A.matches.filter(m => m.status === 'In Progress').length;
+    const onCourt = PM.filter(m => m.status === 'In Progress').length;
     el.className = 'data-note live';
     el.innerHTML = `<span class="dot"></span> <b>LIVE</b> <span id="liveClock">${bkkTime(now)}</span><span class="data-note-detail"> &middot; Bangkok time &middot; ${played} of ${all} played${onCourt ? ' &middot; ' + onCourt + ' on court' : ''}</span>${src}`;
     clockTimer = setInterval(() => { const n = new Date(); if (n > CONFIG.end) return renderDataNote(); const c = document.getElementById('liveClock'); if (c) c.textContent = bkkTime(n); }, 1000);
@@ -315,7 +325,7 @@ function computeNext() {
 // ---------------------------------------------------------------- tabs
 function renderChampions() {
   const wrap = document.getElementById('championsContent'), cats = CATS.filter(c => AG.FILTER.cat === 'All' || AG.FILTER.cat === c);
-  const levels = LEVELS.slice().reverse().filter(l => AG.FILTER.level === 'All' || AG.FILTER.level === l);
+  const levels = LEVELS.slice().reverse().filter(l => !(HIDE_PRO && l === 'Pro') && (AG.FILTER.level === 'All' || AG.FILTER.level === l));
   const plate = (tag, s, cls, pending) => s && s.team
     ? `<div class="rank-plate ${cls} clickable" data-team="${esc(s.team.id)}"><span class="rank-tag">${tag}</span><span class="rank-name">${esc(s.team.name)}</span></div>`
     : `<div class="rank-plate ${cls}"><span class="rank-tag">${tag}</span><span class="rank-name pending">${esc(pending)}</span></div>`;
@@ -325,13 +335,13 @@ function renderChampions() {
     const pend = f.status === 'In Progress' ? 'Final on court now' : `Final · ${shortDay(f.date)} ${f.start} · ${f.court}`;
     return `<div class="champ-card" data-tier="${LEVEL_TIER[l]}">${plate('Champion', ch, 'win', pend)}${plate('Runner-up', ru, 'run', pend)}</div>`;
   };
-  wrap.innerHTML = `<div class="podium" style="grid-template-columns:repeat(${cats.length},1fr)">${cats.map(c => `<div class="col-header ${c.toLowerCase()}">${c}</div>`).join('')}${levels.map(l => `<div class="tier-header" data-tier="${LEVEL_TIER[l]}">${l}</div>` + cats.map(c => card(l, c)).join('')).join('')}</div>`;
+  wrap.innerHTML = `<div class="podium" style="grid-template-columns:repeat(${cats.length},1fr)">${cats.map(c => `<div class="col-header ${c.toLowerCase()}">${c}</div>`).join('')}${levels.map(l => `<div class="tier-header" data-tier="${LEVEL_TIER[l]}">${l}</div>` + cats.map(c => card(l, c)).join('')).join('')}</div>${proSoon()}`;
 }
 function renderSchedule() {
   const wrap = document.getElementById('scheduleList');
   const f = (document.getElementById('matchSearch').value || '').trim().toLowerCase();
   const ms = AG.APP.matches.filter(m => passes(m.level, m.category) && (!f || m.id.toLowerCase() === f || (m.side1.label + ' ' + m.side2.label + ' ' + stageLabel(m) + ' ' + m.court).toLowerCase().includes(f)));
-  if (!ms.length) { wrap.innerHTML = '<div class="empty-state">No matches found.</div>'; return; }
+  if (!ms.length) { wrap.innerHTML = (f ? '' : proSoon()) || '<div class="empty-state">No matches found.</div>'; return; }
   const byDate = {}; ms.forEach(m => { (byDate[m.date] = byDate[m.date] || []).push(m); });
   const today = bkkDate(new Date());
   wrap.innerHTML = Object.keys(byDate).sort().map(d => {
@@ -342,7 +352,7 @@ function renderSchedule() {
     evs.forEach(p => { (byT[p.start] = byT[p.start] || []); });
     const blocks = Object.keys(byT).sort().map(t => !byT[t].length ? evs.filter(p => p.start === t).map(p => `<div class="tl-event ${esc(p.type)}"><span class="ev-time">${esc(p.start)}</span><span class="ev-type">${esc(p.type)}</span><span>${esc(p.title)} &middot; until ${esc(p.end)}</span></div>`).join('') : `<div class="slot-head"><b>${esc(t)}</b>${byT[t].length} match${byT[t].length === 1 ? '' : 'es'} &middot; ${esc(Array.from(new Set(byT[t].map(m => m.level + ' ' + ROUND_NAME[m.round]))).join(', '))}</div><div class="slot-grid">${byT[t].map(m => matchCardHtml(m)).join('')}</div>`).join('');
     return `<details class="day-section"${open ? ' open' : ''}><summary class="day-title">${esc(dayLabel(d))}<span class="day-meta">${esc(what)} &middot; from ${esc(list[0].start)} &middot; ${list.length} match${list.length === 1 ? '' : 'es'}${allDone ? ' &middot; done' : ''}</span></summary><div class="tl">${blocks}</div></details>`;
-  }).join('');
+  }).join('') + (f ? '' : proSoon());
 }
 function renderDraw() {
   const wrap = document.getElementById('drawContent');
@@ -358,7 +368,7 @@ function renderDraw() {
     const days = Array.from(new Set(all.map(m => shortDay(m.date) + ' ' + m.date.slice(8).replace(/^0/, '')))).join(' · ');
     return `<div class="draw-cat ${b.category}"><div class="playoff-bucket-title">${b.level} ${b.category} &middot; ${esc(days)} Dec</div>${groupsHtml}
       <div class="bracket" style="grid-template-columns:repeat(${rounds.length},minmax(${rounds.length > 4 ? 215 : 260}px,1fr))">${rounds.map(r => `<div class="bcol"><div class="bracket-round-title">${ROUND_PLURAL[r]}</div><div class="bms">${ms.filter(m => m.round === r).sort((a, c) => (order[a.id] ?? 999) - (order[c.id] ?? 999)).map(m => matchCardHtml(m)).join('')}</div></div>`).join('')}</div></div>`;
-  }).join('') + '<div class="panel-note">Single elimination, no consolation. Winners move on automatically as results come in. Amateur: 8 men and 10 women, straight into the knock-out. Women play five quarter-finals; the four winners with the best game difference (games won minus lost; a super tie-break counts as one game to nil; then fewer games lost) go to the semi-finals, #1 v #4 and #2 v #3. A tie that still decides a place is settled by a coin toss. Advanced: round robin in groups of four. Men: the four group winners play the semi-finals, 1st A v 1st B and 1st C v 1st D. Women: the top two of each group, 1st A v 2nd B and 1st B v 2nd A. Group places: 1) match difference, 2) game difference, 3) point difference in tie-breaks and super tie-breaks, 4) head-to-head, 5) still level: the referee decides by a draw or a tie-break to 10.</div>';
+  }).join('') + proSoon() + '<div class="panel-note">Single elimination, no consolation. Winners move on automatically as results come in. Amateur: 8 men and 10 women, straight into the knock-out. Women play five quarter-finals; the four winners with the best game difference (games won minus lost; a super tie-break counts as one game to nil; then fewer games lost) go to the semi-finals, #1 v #4 and #2 v #3. A tie that still decides a place is settled by a coin toss. Advanced: round robin in groups of four. Men: the four group winners play the semi-finals, 1st A v 1st B and 1st C v 1st D. Women: the top two of each group, 1st A v 2nd B and 1st B v 2nd A. Group places: 1) match difference, 2) game difference, 3) point difference in tie-breaks and super tie-breaks, 4) head-to-head, 5) still level: the referee decides by a draw or a tie-break to 10.</div>';
 }
 function groupCardHtml(level, cat, g) {
   const gi = groupTable(level, cat, g), q = cat === 'Men' ? 1 : 2;
@@ -417,7 +427,7 @@ function renderTeams() {
           <td class="team-col"><div class="rank-team-cell"><span class="rank-badge">${esc(r.t.pos)}</span><span class="rank-team-names">${r.t.named ? `<span class="rank-team-line">${esc(r.t.p1)}</span><span class="rank-team-line">${esc(r.t.p2)}</span>` : `<span class="rank-team-line" style="color:var(--text-muted)">Pair ${esc(r.t.pos)} · name to come</span>`}</span></div></td>
           <td>${r.p}</td><td>${r.w}</td><td>${r.p ? r.gf + '-' + r.ga : '–'}</td><td class="team-col"><span class="${r.cls}">${esc(r.txt)}</span></td></tr>`).join('')}
       </table></div></div>`;
-  }).join('') || '<div class="empty-state">No pairs match.</div>';
+  }).join('') + (f ? '' : proSoon()) || '<div class="empty-state">No pairs match.</div>';
 }
 function renderFormat() {
   // hidden on request (15 Dec): Pro and Finals lines stay in 3_rules but are not shown
