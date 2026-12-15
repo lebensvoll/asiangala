@@ -436,7 +436,8 @@ function renderFormat() {
       <div class="ranking-table-wrap"><table class="standings fmt-standings">
         <tr><th class="team-col">Stage</th><th>Format</th><th>Tie-break</th><th>Decider / cap</th></tr>
         ${fmtRows.map(r => `<tr><td class="team-col">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}
-      </table></div></div>
+      </table></div>
+      <div class="panel-note" style="margin-top:10px;font-style:italic;">Formats may change at the discretion of the Tournament Director.</div></div>
     <div class="day-section"><div class="day-title">Advanced · group standings</div><div class="group-card notice-card"><div class="notice-body">
       <p>Men: 16 pairs in 4 groups of 4. Women: 8 pairs in 2 groups of 4. Round robin, 3 matches per pair.</p><p>2 sets to 6 · golden point at 40-40 · tie-break to 7 at 6-6 · super tie-break to 10 at one set all. Warm-up 5 minutes. A pair not on court 10 minutes after the start time loses by walkover (6-0, 6-0).</p>
       <p>Places in each group, in this order:</p>
