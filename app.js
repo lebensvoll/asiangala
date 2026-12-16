@@ -278,6 +278,8 @@ function scoreCells(m, k) {
   if (m.tb.a != null || m.tb.b != null) { const v = k === 1 ? m.tb.a : m.tb.b; out.push(`<span class="sb-set sb-stb"><small>TB</small>${v != null ? v : '-'}</span>`); }
   return out.join('');
 }
+// stopwatch shown on matches ended by the time limit (note starts 'Time limit reached')
+const TIMER_ICON = '<span class="timer-ic" title="Ended on time limit"><svg role="img" aria-label="Ended on time limit" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2.5 2"></path><path d="M9.5 2.5h5"></path><path d="M12 2.5v2.5"></path></svg></span>';
 const stageLabel = m => `${m.level} ${m.category} · ${ROUND_NAME[m.round] || m.round}`;
 AG.stageLabel = stageLabel;
 function statusLabel(m) {
@@ -305,7 +307,7 @@ function matchCardHtml(m, opts) {
       <div class="match-card-top">
         <span class="match-num">${esc(m.id)}</span>
         <span class="match-tag">${esc(tag)}</span>
-        <span class="card-right">${lbl ? `<span class="status-pill ${sc}">${esc(lbl)}</span>` : ''}${courtHtml}${timeHtml}</span>
+        <span class="card-right">${/time limit/i.test(m.note || '') ? TIMER_ICON : ''}${lbl ? `<span class="status-pill ${sc}">${esc(lbl)}</span>` : ''}${courtHtml}${timeHtml}</span>
       </div>
       <div class="scoreboard">
         <div class="sb-row ${w1 ? 'winner' : done ? 'loser' : ''}"><div class="sb-names">${sideLines(m.side1)}</div><div class="sb-sets">${wo ? (w1 ? '<span class="sb-set">WO</span>' : '') : scoreCells(m, 1)}</div></div>
