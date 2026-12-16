@@ -1,7 +1,7 @@
 /* =====================================================================
    ASIAN GALA TH — colours on top of the Tatler layout (tatler-base.css).
    Palette from the ASIAN GALA DRAWS page: lacquer black, shimmering gold,
-   temple red. Men = deep red + gold, Women = navy + gold (the posters).
+   temple red. Men = navy + gold, Women = deep red + gold (swapped 16 Dec).
    ===================================================================== */
 :root {
   --bg-0: #0a0907; --bg-1: #0f0d0a; --bg-2: #16140f;
@@ -54,16 +54,16 @@ body::before { background:
 .day-title { color: var(--lime-text); border-bottom-color: rgba(217,178,90,.35); }
 
 /* ---------- match cards: Tatler structure, Asian Gala men/women colours ---------- */
-.match-card.Men { background: linear-gradient(160deg, var(--men-bg2), var(--men-bg)); border: 1px solid color-mix(in srgb, var(--male) 55%, transparent); border-left: 4px solid var(--male); }
-.match-card.Women { background: linear-gradient(160deg, var(--women-bg2), var(--women-bg)); border: 1px solid color-mix(in srgb, var(--female) 70%, transparent); border-left: 4px solid var(--female); }
+.match-card.Women { background: linear-gradient(160deg, var(--men-bg2), var(--men-bg)); border: 1px solid color-mix(in srgb, var(--male) 55%, transparent); border-left: 4px solid var(--male); }
+.match-card.Men { background: linear-gradient(160deg, var(--women-bg2), var(--women-bg)); border: 1px solid color-mix(in srgb, var(--female) 70%, transparent); border-left: 4px solid var(--female); }
 .match-card .match-num { color: var(--text-muted); }
-.match-card.Men .match-tag { background: rgba(168,34,35,.4); color: var(--men-win); }
-.match-card.Women .match-tag { background: rgba(40,104,139,.45); color: var(--women-win); }
-.match-card.Men .match-start { color: var(--men-win); }
-.match-card.Women .match-start { color: var(--women-win); }
+.match-card.Women .match-tag { background: rgba(168,34,35,.4); color: var(--men-win); }
+.match-card.Men .match-tag { background: rgba(40,104,139,.45); color: var(--women-win); }
+.match-card.Women .match-start { color: var(--men-win); }
+.match-card.Men .match-start { color: var(--women-win); }
 .match-card .match-start small { color: var(--text-secondary); }
-.match-card.Men .sb-row.winner .sb-set, .match-card.Men .sb-row.winner .sb-names span:first-child::before { color: var(--men-win); }
-.match-card.Women .sb-row.winner .sb-set, .match-card.Women .sb-row.winner .sb-names span:first-child::before { color: var(--women-win); }
+.match-card.Women .sb-row.winner .sb-set, .match-card.Women .sb-row.winner .sb-names span:first-child::before { color: var(--men-win); }
+.match-card.Men .sb-row.winner .sb-set, .match-card.Men .sb-row.winner .sb-names span:first-child::before { color: var(--women-win); }
 .sb-row.loser .sb-names span, .sb-row.loser .sb-set { color: color-mix(in srgb, var(--text-primary) 50%, transparent); }
 .match-card.completed { border-left-color: var(--lime); box-shadow: inset 0 0 0 1px rgba(217,178,90,.35), 0 10px 26px -14px rgba(0,0,0,.7); }
 .match-card.completed .match-start { color: var(--text-muted); }
@@ -88,8 +88,8 @@ body::before { background:
 /* draw (bracket) */
 .draw-cat { margin-bottom: 22px; }
 .draw-cat .playoff-bucket-title { margin-bottom: 10px; }
-.draw-cat.Men .playoff-bucket-title { color: var(--men-win); border-color: var(--male-border); background: color-mix(in srgb, var(--male) 22%, var(--panel)); }
-.draw-cat.Women .playoff-bucket-title { color: var(--women-win); border-color: var(--female-border); background: color-mix(in srgb, var(--female) 25%, var(--panel)); }
+.draw-cat.Women .playoff-bucket-title { color: var(--men-win); border-color: var(--male-border); background: color-mix(in srgb, var(--male) 22%, var(--panel)); }
+.draw-cat.Men .playoff-bucket-title { color: var(--women-win); border-color: var(--female-border); background: color-mix(in srgb, var(--female) 25%, var(--panel)); }
 .bracket { display: grid; grid-template-columns: repeat(4, minmax(260px, 1fr)); gap: 14px; overflow-x: auto; padding-bottom: 8px; }
 .bcol { display: flex; flex-direction: column; gap: 8px; min-width: 260px; }
 .bms { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 10px; }
@@ -102,15 +102,15 @@ body::before { background:
 .view-mobile .bracket { grid-template-columns: repeat(4, 82vw); }
 
 /* champions */
-.podium .col-header.men { --hc-text: var(--men-win); --hc-line: var(--male); }
-.podium .col-header.women { --hc-text: var(--women-win); --hc-line: var(--female); }
+.podium .col-header.women { --hc-text: var(--men-win); --hc-line: var(--male); }
+.podium .col-header.men { --hc-text: var(--women-win); --hc-line: var(--female); }
 .champ-card { border-color: var(--gold-border); --tc: var(--gold); }
 .rank-plate.win { background: linear-gradient(120deg, rgba(217,178,90,.2), var(--panel) 70%); border-color: var(--gold-border); }
 .rank-plate.win .rank-name { background: var(--goldgrad); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
 
 /* teams table */
-.ranking-section.Men .ranking-section-title { color: var(--men-win); background: color-mix(in srgb, var(--male) 22%, var(--panel)); border-color: var(--male-border); }
-.ranking-section.Women .ranking-section-title { color: var(--women-win); background: color-mix(in srgb, var(--female) 25%, var(--panel)); border-color: var(--female-border); }
+.ranking-section.Women .ranking-section-title { color: var(--men-win); background: color-mix(in srgb, var(--male) 22%, var(--panel)); border-color: var(--male-border); }
+.ranking-section.Men .ranking-section-title { color: var(--women-win); background: color-mix(in srgb, var(--female) 25%, var(--panel)); border-color: var(--female-border); }
 .st-alive { color: var(--live); font-weight: 700; }
 .st-champ { color: var(--lime-text); font-weight: 800; }
 .st-out { color: var(--text-muted); }
@@ -219,10 +219,10 @@ body[data-cat="Women"] .brand-sub .red-grad { background-image: linear-gradient(
 
 /* Advanced groups (15 Dec 2026) */
 .draw-cat .groups-grid { margin: 4px 0 16px; }
-.group-card.Men { border-color: var(--male-border); }
-.group-card.Men .group-card-head { background: color-mix(in srgb, var(--male) 22%, var(--panel)); color: var(--men-win); }
-.group-card.Women { border-color: var(--female-border); }
-.group-card.Women .group-card-head { background: color-mix(in srgb, var(--female) 25%, var(--panel)); color: var(--women-win); }
+.group-card.Women { border-color: var(--male-border); }
+.group-card.Women .group-card-head { background: color-mix(in srgb, var(--male) 22%, var(--panel)); color: var(--men-win); }
+.group-card.Men { border-color: var(--female-border); }
+.group-card.Men .group-card-head { background: color-mix(in srgb, var(--female) 25%, var(--panel)); color: var(--women-win); }
 .group-card .group-foot { padding: 8px 12px; font-size: 12.5px; color: var(--text-muted); }
 /* group tables: even columns, no squeeze on the right */
 .draw-cat .groups-grid { grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 16px; }
