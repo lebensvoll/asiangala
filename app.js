@@ -35,6 +35,8 @@ function formatOf(m) {
   // Advanced groups + semi-finals: 2 sets, TB to 7 at 6-6, super TB to 10 at 1-1.
   // S3 T1/T2 = total tie-break points won in sets 1-2 (group standings, rule 3).
   if (m.level === 'Advanced') return { sets: 3, games: 6, decider: 'mtb', tb: 10, tbPts: true, label: '2 sets · golden point · TB to 7 at 6-6 · super TB to 10 at 1-1' };
+  // Pro Men groups (17-18 Dec): same scoring as Advanced groups, 75-min slot
+  if (m.level === 'Pro' && isGroup(m)) return { sets: 3, games: 6, decider: 'mtb', tb: 10, tbPts: true, label: '2 sets · golden point · TB to 7 at 6-6 · super TB to 10 at 1-1' };
   if (m.level === 'Pro' && m.round === 'SF') return m.category === 'Men'
     ? { sets: 3, games: 6, decider: 'set', label: 'Best of 3 sets · TB to 7 at 6-6' }
     : { sets: 3, games: 6, decider: 'mtb', tb: 10, label: '2 sets · 10-pt match TB at 1-1' };
@@ -77,22 +79,23 @@ const shortDay = ds => { const d = new Date(ds + 'T12:00:00'); return isNaN(d) ?
 function normTime(t) { t = str(t); const m = t.match(/^(\d{1,2}):(\d{2})/); return m ? m[1].padStart(2, '0') + ':' + m[2] : t; }
 function normDate(d) { d = str(d); if (/^\d{4}-\d{2}-\d{2}/.test(d)) return d.slice(0, 10); const m = d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : d; }
 const courtNo = c => { const m = str(c).match(/(\d+)/); return m ? +m[1] : 0; };
-// Pro is hidden on the public site for now (15 Dec); admin still sees it
+// Pro Women is hidden on the public site for now (Pro Men opened 16 Dec); admin still sees everything
 const HIDE_PRO = typeof location === 'undefined' || !/admin/.test(location.pathname || '');
-const pub = ms => ms.filter(m => !(HIDE_PRO && m.level === 'Pro'));
+const hiddenCat = (level, cat) => HIDE_PRO && level === 'Pro' && cat === 'Women';
+const pub = ms => ms.filter(m => !hiddenCat(m.level, m.category));
 function proSoon() {
   if (!HIDE_PRO || !(AG.FILTER.level === 'All' || AG.FILTER.level === 'Pro')) return '';
-  const cats = CATS.filter(c => AG.FILTER.cat === 'All' || AG.FILTER.cat === c);
-  return `<div class="day-section" style="margin-top:18px"><div class="day-title">Pro &middot; Thursday 17 December</div>
+  const cats = ['Women'].filter(c => AG.FILTER.cat === 'All' || AG.FILTER.cat === c); if (!cats.length) return '';
+  return `<div class="day-section" style="margin-top:18px"><div class="day-title">Pro Women</div>
     <div style="display:grid;gap:8px;margin:10px 0">${cats.map(c => `<div class="draw-cat ${c}" style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border:1px solid var(--border);border-radius:12px;background:var(--${c === 'Men' ? 'men' : 'women'}-bg)"><b style="font-size:16px">Pro ${c}</b><span style="color:var(--gold);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:12px">Upcoming</span></div>`).join('')}</div></div>`;
 }
 if (!HIDE_PRO && typeof document !== 'undefined') {
   const bar = document.createElement('div');
   bar.style.cssText = 'position:sticky;top:0;z-index:999;background:#f2c26b;color:#1a1206;font-weight:700;text-align:center;padding:10px 14px;font-size:14px;line-height:1.35';
-  bar.innerHTML = '⚠ PRO MEN and PRO WOMEN are HIDDEN on the public site (visitors see “Upcoming”). Pro edits here are saved, but not shown publicly. Ask Claude to unhide when ready.';
+  bar.innerHTML = '⚠ PRO WOMEN is HIDDEN on the public site (visitors see “Upcoming”). Pro Men is public. Pro edits here are saved, but not shown publicly. Ask Claude to unhide when ready.';
   document.body.insertBefore(bar, document.body.firstChild);
 }
-const passes = (level, cat) => !(HIDE_PRO && level === 'Pro') && (AG.FILTER.level === 'All' || AG.FILTER.level === level) && (AG.FILTER.cat === 'All' || AG.FILTER.cat === cat);
+const passes = (level, cat) => !hiddenCat(level, cat) && (AG.FILTER.level === 'All' || AG.FILTER.level === level) && (AG.FILTER.cat === 'All' || AG.FILTER.cat === cat);
 const timeSort = (a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start) || courtNo(a.court) - courtNo(b.court);
 const buckets = () => LEVELS.flatMap(l => CATS.map(c => ({ level: l, category: c }))).filter(b => passes(b.level, b.category));
 AG.util = { esc, num, str, dayLabel, shortDay, normTime, normDate, bkkDate, bkkTime, parseCSV };
@@ -403,7 +406,7 @@ function teamState(t) {
       const w = (last.winnerSide === 1 ? last.side1 : last.side2).team === t;
       if (isGroup(last)) {
         const gi = groupTable(t.level, t.category, last.round), at = gi.rows.findIndex(r => r.team === t), q = t.category === 'Men' ? 1 : 2;
-        if (!gi.complete) { txt = `${last.round} · ${gi.rows[at] ? gi.rows[at].p : 0} of 3 played`; cls = 'st-alive'; }
+        if (!gi.complete) { txt = `${last.round} · ${gi.rows[at] ? gi.rows[at].p : 0} of ${gi.matches.filter(x => x.t1id === t.id || x.t2id === t.id).length} played`; cls = 'st-alive'; }
         else if (at < q && !gi.rows[at].open) { txt = `${at === 0 ? '1st' : '2nd'} in ${last.round} · semi-final`; cls = 'st-alive'; }
         else if (gi.rows[at] && gi.rows[at].open) { txt = `${last.round} · level: referee decides (draw or tie-break to 10)`; }
         else { txt = `Out · ${at + 1}${['st', 'nd', 'rd', 'th'][Math.min(at, 3)]} in ${last.round}`; cls = 'st-out'; }
@@ -474,7 +477,7 @@ function renderFormat() {
   const fmtRows = [
     ['Amateur · all rounds incl. final', 'Best of 3 sets · Star Point (deciding point at deuce)', 'Sets 1 and 2 to 6', 'Super tie-break to 10 at 1-1 (win by 2) · 60-min slot'],
     ['Advanced · groups and semi-finals (Wed 16 Dec)', '2 sets to 6 · golden point at 40-40', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1 · 60-min slot'],
-    ['Pro · Round 1, Quarter-final', '1 set to 9 games', 'Tie-break at 8-8', '45-min cap'],
+    ['Pro men · groups (Thu 17 & Fri 18 Dec)', '2 sets to 6 · golden point at 40-40', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1 · 75-min slot · group winners to the semi-finals'],
     ['Pro men · Semi-final', 'Best of 3 sets to 6', 'Tie-break to 7 at 6-6', '90-min cap'],
     ['Pro women · Semi-final', '2 sets to 6', 'Tie-break to 7 at 6-6', '10-pt match tie-break at 1-1 · 70 min'],
     ['Advanced & Pro finals (Sun 20 Dec)', 'Best of 3 sets to 6', 'Tie-break to 7 at 6-6, every set', '60 min · Pro men 95 min'],
