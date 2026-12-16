@@ -279,7 +279,7 @@ function matchCardHtml(m, opts) {
   const extra = AG.decorateCard ? AG.decorateCard(m) : '';
   const grp = isGroup(m) ? m.round.replace(/^Group\s+/, '') : '';
   const tag = grp ? (opts.full ? `${m.level} ${m.category} ${grp}` : `${m.level} ${grp}`) : opts.full ? stageLabel(m) : `${m.level} · ${ROUND_SHORT[m.round] || m.round}`;
-  // finished matches: no start time; the court sits in the bottom-right corner of every card
+  // finished matches: no start time; the court is a small silver label in the top row
   const dayTxt = m.round === 'F' ? shortDay(m.date) + ' ' + (+m.date.slice(8)) + ' Dec' : opts.showDay ? shortDay(m.date) : '';
   const timeHtml = done ? '' : `<span class="match-start">${dayTxt ? `<small>${esc(dayTxt)}</small>` : ''}${esc(m.start)}</span>`;
   const courtHtml = m.court ? `<span class="card-court">${esc(m.court)}</span>` : '';
@@ -288,12 +288,12 @@ function matchCardHtml(m, opts) {
       <div class="match-card-top">
         <span class="match-num">${esc(m.id)}</span>
         <span class="match-tag">${esc(tag)}</span>
-        <span class="card-right">${lbl ? `<span class="status-pill ${sc}">${esc(lbl)}</span>` : ''}${timeHtml}</span>
+        <span class="card-right">${lbl ? `<span class="status-pill ${sc}">${esc(lbl)}</span>` : ''}${courtHtml}${timeHtml}</span>
       </div>
       <div class="scoreboard">
         <div class="sb-row ${w1 ? 'winner' : done ? 'loser' : ''}"><div class="sb-names">${sideLines(m.side1)}</div><div class="sb-sets">${wo ? (w1 ? '<span class="sb-set">WO</span>' : '') : scoreCells(m, 1)}</div></div>
         <div class="sb-row ${w2 ? 'winner' : done ? 'loser' : ''}"><div class="sb-names">${sideLines(m.side2)}</div><div class="sb-sets">${wo ? (w2 ? '<span class="sb-set">WO</span>' : '') : scoreCells(m, 2)}</div></div>
-      </div>${courtHtml}
+      </div>
     </div>`;
 }
 AG.matchCardHtml = matchCardHtml;
