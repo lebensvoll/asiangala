@@ -453,7 +453,7 @@ function renderTeams() {
     const all = AG.APP.teams.filter(t => t.level === b.level && t.category === b.category);
     const rows = all.filter(t => !f || t.name.toLowerCase().includes(f)).map(t => Object.assign({ t }, teamState(t))).sort((a, c) => posNo(a.t) - posNo(c.t));
     if (!rows.length) return '';
-    return `<div class="ranking-section ${b.category}"><div class="ranking-section-title">${b.level} ${b.category} &middot; ${all.length} pairs</div>
+    return `<div class="ranking-section ${b.category}"><div class="ranking-section-title">${b.level} ${b.category}</div>
       <div class="ranking-table-wrap"><table class="standings">
         <tr><th class="team-col">Pair</th><th>P</th><th>W</th><th>Games</th><th class="team-col" style="width:34%">Status</th></tr>
         ${rows.map(r => `<tr class="clickable ${r.cls === 'st-champ' ? 'rank-1' : ''}" data-team="${esc(r.t.id)}">
