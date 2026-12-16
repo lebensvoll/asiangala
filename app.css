@@ -274,7 +274,7 @@ body[data-cat="Men"] .brand-sub .red-grad { background-image: linear-gradient(10
 /* Super tie-break cell: fixed width, number left-aligned, so the set columns of both rows line up (16 Dec) */
 .match-card .sb-sets .sb-set.sb-stb { min-width: 1.75em !important; justify-content: flex-start; text-align: left; }
 /* Knockout stages glow (16 Dec): SF qualifier = bronze, semi-final = silver, final = gold */
-.match-card.rnd-SQ:not(.live) { border-color: rgba(205,127,50,.75); box-shadow: 0 0 0 1px rgba(205,127,50,.55), 0 0 18px -3px rgba(214,140,74,.55), inset 0 0 14px -6px rgba(214,140,74,.45); }
+.match-card.rnd-SQ:not(.live), .match-card.rnd-3P:not(.live) { border-color: rgba(205,127,50,.75); box-shadow: 0 0 0 1px rgba(205,127,50,.55), 0 0 18px -3px rgba(214,140,74,.55), inset 0 0 14px -6px rgba(214,140,74,.45); }
 .match-card.rnd-SF:not(.live) { border-color: rgba(214,220,230,.75); box-shadow: 0 0 0 1px rgba(214,220,230,.55), 0 0 18px -3px rgba(214,220,230,.5), inset 0 0 14px -6px rgba(214,220,230,.4); }
 .match-card.rnd-F:not(.live) { border-color: rgba(242,194,107,.85); box-shadow: 0 0 0 1px rgba(242,194,107,.65), 0 0 22px -2px rgba(242,194,107,.6), inset 0 0 16px -6px rgba(242,194,107,.45); }
 .rule-hl { color: #ffcf6b; font-weight: 700; background: rgba(255,207,107,.12); padding: 1px 5px; border-radius: 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }

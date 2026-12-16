@@ -22,10 +22,10 @@ const LEVELS = ['Amateur', 'Advanced', 'Pro'];
 const CATS = ['Men', 'Women'];
 const LEVEL_TIER = { Pro: 'gold', Advanced: 'silver', Amateur: 'bronze' };
 const GROUP_ROUNDS = ['Group A', 'Group B', 'Group C', 'Group D'];
-const ROUND_ORDER = GROUP_ROUNDS.concat(['R1', 'R2', 'QF', 'SQ', 'SF', 'F']);
-const ROUND_NAME = { R1: 'Round 1', R2: 'Round 2', QF: 'Quarter-final', SQ: 'Semi-final qualifier', SF: 'Semi-final', F: 'Final' };
-const ROUND_SHORT = { R1: 'Round 1', R2: 'Round 2', QF: 'QF', SQ: 'SF qualifier', SF: 'SF', F: 'Final' };
-const ROUND_PLURAL = { R1: 'Round 1', R2: 'Round 2', QF: 'Quarter-finals', SQ: 'Semi-final qualifiers', SF: 'Semi-finals', F: 'Final' };
+const ROUND_ORDER = GROUP_ROUNDS.concat(['R1', 'R2', 'QF', 'SQ', 'SF', '3P', 'F']);
+const ROUND_NAME = { R1: 'Round 1', R2: 'Round 2', QF: 'Quarter-final', SQ: 'Semi-final qualifier', SF: 'Semi-final', '3P': 'Third place', F: 'Final' };
+const ROUND_SHORT = { R1: 'Round 1', R2: 'Round 2', QF: 'QF', SQ: 'SF qualifier', SF: 'SF', '3P': '3rd place', F: 'Final' };
+const ROUND_PLURAL = { R1: 'Round 1', R2: 'Round 2', QF: 'Quarter-finals', SQ: 'Semi-final qualifiers', SF: 'Semi-finals', '3P': 'Third place', F: 'Final' };
 GROUP_ROUNDS.forEach(g => { ROUND_NAME[g] = g; ROUND_SHORT[g] = g; ROUND_PLURAL[g] = g; });
 const isGroup = m => GROUP_ROUNDS.includes(m.round);
 
@@ -38,7 +38,7 @@ function formatOf(m) {
   if (m.level === 'Advanced') return { sets: 3, games: 6, decider: 'mtb', tb: 10, tbPts: true, label: '2 sets · golden point · TB to 7 at 6-6 · super TB to 10 at 1-1' };
   // Pro Men groups (17-18 Dec): same scoring as Advanced groups, 75-min slot
   if (m.level === 'Pro' && (isGroup(m) || m.round === 'SQ')) return { sets: 3, games: 6, decider: 'mtb', tb: 10, tbPts: true, label: '2 sets · golden point · TB to 7 at 6-6 · super TB to 10 at 1-1' };
-  if (m.level === 'Pro' && m.round === 'SF') return m.category === 'Men'
+  if (m.level === 'Pro' && (m.round === 'SF' || m.round === '3P')) return m.category === 'Men'
     ? { sets: 3, games: 6, decider: 'set', label: 'Best of 3 sets · TB to 7 at 6-6' }
     : { sets: 3, games: 6, decider: 'mtb', tb: 10, label: '2 sets · 10-pt match TB at 1-1' };
   if (m.level === 'Pro') return { sets: 1, games: 9, label: '1 set to 9 games' };
@@ -301,7 +301,7 @@ function matchCardHtml(m, opts) {
   const timeHtml = done ? '' : hiddenDay(m) ? `<span class="match-start"><small>Sat 19 Dec</small>TBA</span>` : `<span class="match-start">${dayTxt ? `<small>${esc(dayTxt)}</small>` : ''}${esc(m.start)}</span>`;
   const courtHtml = m.court && !done && !hiddenDay(m) ? `<span class="card-court">${esc(m.court)}</span>` : '';
   return `
-    <div class="match-card ${m.category} ${['SQ', 'SF', 'F'].includes(m.round) ? 'rnd-' + m.round : ''} ${live ? 'live' : ''} ${done ? 'completed' : ''} ${next ? 'next' : ''} ${extra}" data-mid="${esc(m.id)}">
+    <div class="match-card ${m.category} ${['SQ', 'SF', '3P', 'F'].includes(m.round) ? 'rnd-' + m.round : ''} ${live ? 'live' : ''} ${done ? 'completed' : ''} ${next ? 'next' : ''} ${extra}" data-mid="${esc(m.id)}">
       <div class="match-card-top">
         <span class="match-num">${esc(m.id)}</span>
         <span class="match-tag">${esc(tag)}</span>
