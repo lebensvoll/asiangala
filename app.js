@@ -277,8 +277,12 @@ function matchCardHtml(m, opts) {
   const lbl = statusLabel(m), sc = m.status === 'Walkover' ? 'Walkover' : next ? 'Next' : m.status.replace(/\s+/g, '');
   const w1 = done && m.winnerSide === 1, w2 = done && m.winnerSide === 2, wo = m.status === 'Walkover';
   const extra = AG.decorateCard ? AG.decorateCard(m) : '';
-  const tag = opts.full ? stageLabel(m) : `${m.level} · ${ROUND_SHORT[m.round] || m.round}`;
-  const timeHtml = `<span class="match-start"><small>${m.round === 'F' ? esc(shortDay(m.date) + ' ' + (+m.date.slice(8)) + ' Dec') + ' · ' : opts.showDay ? esc(shortDay(m.date)) + ' · ' : ''}${esc(m.court)}</small>${esc(m.start)}</span>`;
+  const grp = isGroup(m) ? m.round.replace(/^Group\s+/, '') : '';
+  const tag = grp ? (opts.full ? `${m.level} ${m.category} ${grp}` : `${m.level} ${grp}`) : opts.full ? stageLabel(m) : `${m.level} · ${ROUND_SHORT[m.round] || m.round}`;
+  // finished matches: no start time; the court sits in the bottom-right corner of every card
+  const dayTxt = m.round === 'F' ? shortDay(m.date) + ' ' + (+m.date.slice(8)) + ' Dec' : opts.showDay ? shortDay(m.date) : '';
+  const timeHtml = done ? '' : `<span class="match-start">${dayTxt ? `<small>${esc(dayTxt)}</small>` : ''}${esc(m.start)}</span>`;
+  const courtHtml = m.court ? `<span class="card-court">${esc(m.court)}</span>` : '';
   return `
     <div class="match-card ${m.category} ${live ? 'live' : ''} ${done ? 'completed' : ''} ${next ? 'next' : ''} ${extra}" data-mid="${esc(m.id)}">
       <div class="match-card-top">
@@ -289,7 +293,7 @@ function matchCardHtml(m, opts) {
       <div class="scoreboard">
         <div class="sb-row ${w1 ? 'winner' : done ? 'loser' : ''}"><div class="sb-names">${sideLines(m.side1)}</div><div class="sb-sets">${wo ? (w1 ? '<span class="sb-set">WO</span>' : '') : scoreCells(m, 1)}</div></div>
         <div class="sb-row ${w2 ? 'winner' : done ? 'loser' : ''}"><div class="sb-names">${sideLines(m.side2)}</div><div class="sb-sets">${wo ? (w2 ? '<span class="sb-set">WO</span>' : '') : scoreCells(m, 2)}</div></div>
-      </div>
+      </div>${courtHtml}
     </div>`;
 }
 AG.matchCardHtml = matchCardHtml;

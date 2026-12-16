@@ -266,3 +266,9 @@ body[data-cat="Women"] .brand-sub .red-grad { background-image: linear-gradient(
 .lv-rank .lv-k { display:grid; place-items:center; width:22px; height:22px; border-radius:50%; background:var(--gold-bg); color:var(--gold); font-size:12px; padding:0; letter-spacing:0; }
 .lv-v { color:var(--text-secondary); }
 .lv-foot { font-size:12px; color:var(--text-muted); font-style:italic; line-height:1.4; }
+
+/* Match cards (16 Dec): court in the bottom-right corner, silver-grey; no time on finished cards */
+.match-card { padding-bottom: 26px !important; }
+.match-card .card-court { position: absolute; right: 12px; bottom: 7px; font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #aeb4bf; opacity: .85; line-height: 1; pointer-events: none; }
+.match-card.compact .card-court { right: 10px; bottom: 6px; font-size: 9.5px; }
+.match-card .card-right { min-width: 0; }
