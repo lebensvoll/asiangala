@@ -275,7 +275,7 @@ AG.stageLabel = stageLabel;
 function statusLabel(m) {
   if (m.status === 'In Progress') return 'On court';
   if (m.status === 'Walkover') return 'WO';
-  if (m.drawn) return 'Draw · time';
+  if (m.drawn) return 'Draw';
   if (m.status === 'Completed') return 'Completed';
   if (AG.APP.nextIds && AG.APP.nextIds.has(m.id)) return 'Up next';
   return '';
@@ -457,12 +457,12 @@ const LV_CARDS = [
   { cls: 'lv-am', name: 'Amateur', when: 'Sun 13 Dec · from 12:00', rows: [
     ['Draw', 'Knockout from the quarter-finals'],
     ['Women', '5 quarter-finals → 4 best winners by game difference* → semis #1 v #4, #2 v #3'],
-    ['Match', 'Best of 3 · Star Point at deuce · super tie-break to 10 at 1-1 · 60 min'],
+    ['Match', 'Best of 3 · Star Point at deuce · super tie-break to 10 at 1-1'],
   ], foot: '* games won minus lost; a super tie-break counts as 1 game to nil; then fewer games lost; then a coin toss' },
   { cls: 'lv-adv', name: 'Advanced', when: 'Wed 16 Dec · from 11:00', rows: [
     ['Groups', 'Round robin · 3 matches per pair'],
     ['Semis', 'Men 1A v 1B, 1C v 1D · Women 1A v 2B, 1B v 2A'],
-    ['Match', '2 sets to 6 · golden point at 40-40 · tie-break to 7 at 6-6 · super tie-break to 10 at 1-1 · 60 min'],
+    ['Match', '2 sets to 6 · golden point at 40-40 · tie-break to 7 at 6-6 · super tie-break to 10 at 1-1'],
     ['Final', 'Sunday 20 December'],
   ] },
   { cls: 'lv-rank', name: 'Advanced · group places', when: 'in this order', rows: [
@@ -481,18 +481,18 @@ const LV_CARDS = [
 ];
 function renderFormat() {
   const fmtRows = [
-    ['Amateur · all rounds incl. final', 'Best of 3 sets · Star Point (deciding point at deuce)', 'Sets 1 and 2 to 6', 'Super tie-break to 10 at 1-1 (win by 2) · 60-min slot'],
-    ['Advanced · groups and semi-finals (Wed 16 Dec)', '2 sets to 6 · golden point at 40-40', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1 · 60-min slot'],
-    ['Pro men · groups (Thu 17 & Fri 18 Dec)', '2 sets to 6 · golden point at 40-40', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1 · 75-min slot · group winners to the semi-final qualifiers'],
+    ['Amateur · all rounds incl. final', 'Best of 3 sets · Star Point (deciding point at deuce)', 'Sets 1 and 2 to 6', 'Super tie-break to 10 at 1-1 (win by 2)'],
+    ['Advanced · groups and semi-finals (Wed 16 Dec)', '2 sets to 6 · golden point at 40-40', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1'],
+    ['Pro men · groups (Thu 17 & Fri 18 Dec)', '2 sets to 6 · golden point at 40-40', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1 · group winners to the semi-final qualifiers'],
     ['Pro men · semi-final qualifiers (Fri 18 Dec)', '2 sets to 6 · golden point at 40-40', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1 · winners meet the 2 seeded pairs in the semi-finals'],
-    ['Pro men · Semi-final', 'Best of 3 sets to 6', 'Tie-break to 7 at 6-6', '90-min cap'],
-    ['Pro women · Semi-final', '2 sets to 6', 'Tie-break to 7 at 6-6', '10-pt match tie-break at 1-1 · 70 min'],
-    ['Advanced & Pro finals (Sun 20 Dec)', 'Best of 3 sets to 6', 'Tie-break to 7 at 6-6, every set', '60 min · Pro men 95 min'],
+    ['Pro men · Semi-final', 'Best of 3 sets to 6', 'Tie-break to 7 at 6-6', 'Third set'],
+    ['Pro women · Semi-final', '2 sets to 6', 'Tie-break to 7 at 6-6', '10-pt match tie-break at 1-1'],
+    ['Advanced & Pro finals (Sun 20 Dec)', 'Best of 3 sets to 6', 'Tie-break to 7 at 6-6, every set', 'Third set'],
   ];
   document.getElementById('formatContent').innerHTML = `
     <div class="day-section"><div class="day-title">Match formats</div>
       <div class="ranking-table-wrap"><table class="standings fmt-standings">
-        <tr><th class="team-col">Stage</th><th>Format</th><th>Tie-break</th><th>Decider / cap</th></tr>
+        <tr><th class="team-col">Stage</th><th>Format</th><th>Tie-break</th><th>Decider</th></tr>
         ${fmtRows.map(r => `<tr><td class="team-col">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}
       </table></div>
       <div class="panel-note" style="margin-top:10px;font-style:italic;">Formats may change at the discretion of the Tournament Director.</div></div>
@@ -530,7 +530,7 @@ function openMatchDrawer(m) {
       <div class="sb-row ${w2 ? 'winner' : ''}"><div class="sb-names">${sideLines(m.side2)}</div><div class="sb-sets">${scoreCells(m, 2)}</div></div>
     </div>
     ${m.status === 'Walkover' ? '<p class="mm-bye-label" style="text-align:center">Decided by walkover</p>' : ''}
-    ${m.note ? `<div class="md-note" style="margin-top:10px">${esc(m.note)}</div>` : ''}`;
+    ${m.note && !(HIDE_PRO && /time limit/i.test(m.note)) ? `<div class="md-note" style="margin-top:10px">${esc(m.note)}</div>` : ''}`;
   openPanel('matchDrawer');
 }
 AG.openMatchDrawer = openMatchDrawer;
