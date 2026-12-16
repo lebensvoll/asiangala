@@ -278,3 +278,5 @@ body[data-cat="Women"] .brand-sub .red-grad { background-image: linear-gradient(
 .match-card.rnd-SF:not(.live) { border-color: rgba(214,220,230,.75); box-shadow: 0 0 0 1px rgba(214,220,230,.55), 0 0 18px -3px rgba(214,220,230,.5), inset 0 0 14px -6px rgba(214,220,230,.4); }
 .match-card.rnd-F:not(.live) { border-color: rgba(242,194,107,.85); box-shadow: 0 0 0 1px rgba(242,194,107,.65), 0 0 22px -2px rgba(242,194,107,.6), inset 0 0 16px -6px rgba(242,194,107,.45); }
 .rule-hl { color: #ffcf6b; font-weight: 700; background: rgba(255,207,107,.12); padding: 1px 5px; border-radius: 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.lv-row.row-hl { background: rgba(255,207,107,.13); box-shadow: inset 3px 0 0 #ffcf6b; border-radius: 6px; padding-left: 8px; padding-right: 8px; margin: 2px -8px; }
+.lv-row.row-hl .lv-k, .lv-row.row-hl .lv-v { color: #ffcf6b; font-weight: 700; }

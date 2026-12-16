@@ -483,7 +483,7 @@ const LV_CARDS = [
   { cls: 'lv-court', name: 'On court', when: 'all levels', rows: [
     ['Warm-up', '5 minutes'],
     ['Late', 'Not on court 10 min after start → walkover 6-0, 6-0'],
-    ['Time', '<span class="rule-hl">Players may not end a match early because of time.</span> To stop a match for time, go to the referee desk and get approval first.'],
+    ['Time', 'Players may not end a match early because of time. To stop a match for time, go to the referee desk and get approval first.', 'row-hl'],
     ['Courts', '5 shared courts · at least one round of rest between matches'],
     ['Knockout', 'Single elimination · no consolation'],
   ] },
@@ -507,7 +507,7 @@ function renderFormat() {
       <div class="panel-note" style="margin-top:10px;font-style:italic;">Formats may change at the discretion of the Tournament Director.</div></div>
     <div class="day-section"><div class="day-title">Tournament at a glance</div>
       <div class="lv-grid">${LV_CARDS.map(c => `<div class="lv-card ${c.cls}"><div class="lv-head"><span class="lv-name">${c.name}</span><span class="lv-when">${c.when}</span></div>
-        <div class="lv-rows">${c.rows.map(r => `<div class="lv-row"><span class="lv-k">${r[0]}</span><span class="lv-v">${r[1]}</span></div>`).join('')}</div>${c.foot ? `<div class="lv-foot">${c.foot}</div>` : ''}</div>`).join('')}</div></div>
+        <div class="lv-rows">${c.rows.map(r => `<div class="lv-row ${r[2] || ''}"><span class="lv-k">${r[0]}</span><span class="lv-v">${r[1]}</span></div>`).join('')}</div>${c.foot ? `<div class="lv-foot">${c.foot}</div>` : ''}</div>`).join('')}</div></div>
     <div class="panel-note" style="font-style:italic;">Format may be subject to minor changes in case of unforeseen circumstances.</div>`;
 }
 function renderAll() { computeNext(); renderDataNote(); renderChampions(); renderSchedule(); renderDraw(); renderTeams(); renderFormat(); }
