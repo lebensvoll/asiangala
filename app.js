@@ -279,10 +279,10 @@ function matchCardHtml(m, opts) {
   const extra = AG.decorateCard ? AG.decorateCard(m) : '';
   const grp = isGroup(m) ? m.round.replace(/^Group\s+/, '') : '';
   const tag = grp ? (opts.full ? `${m.level} ${m.category} ${grp}` : `${m.level} ${grp}`) : opts.full ? stageLabel(m) : `${m.level} · ${ROUND_SHORT[m.round] || m.round}`;
-  // finished matches: no start time; the court is a small silver label in the top row
+  // finished matches: only the status pill (no time, no court); others: court as a small silver label + time
   const dayTxt = m.round === 'F' ? shortDay(m.date) + ' ' + (+m.date.slice(8)) + ' Dec' : opts.showDay ? shortDay(m.date) : '';
   const timeHtml = done ? '' : `<span class="match-start">${dayTxt ? `<small>${esc(dayTxt)}</small>` : ''}${esc(m.start)}</span>`;
-  const courtHtml = m.court ? `<span class="card-court">${esc(m.court)}</span>` : '';
+  const courtHtml = m.court && !done ? `<span class="card-court">${esc(m.court)}</span>` : '';
   return `
     <div class="match-card ${m.category} ${live ? 'live' : ''} ${done ? 'completed' : ''} ${next ? 'next' : ''} ${extra}" data-mid="${esc(m.id)}">
       <div class="match-card-top">
