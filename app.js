@@ -199,19 +199,26 @@ function groupTable(level, cat, g) {
   const A = AG.APP, key = level + '|' + cat + '|' + g; if (A.groupCache && A.groupCache[key]) return A.groupCache[key];
   const ms = A.matches.filter(m => m.level === level && m.category === cat && m.round === g);
   const st = {}, h2h = {};
-  const rec = id => st[id] = st[id] || { team: A.teamById[id] || { id, name: id, p1: id, p2: '', named: false, pos: '' }, id, p: 0, w: 0, l: 0, gf: 0, ga: 0, pf: 0, pa: 0 };
+  const rec = id => st[id] = st[id] || { team: A.teamById[id] || { id, name: id, p1: id, p2: '', named: false, pos: '' }, id, p: 0, w: 0, l: 0, sf: 0, sa: 0, gf: 0, ga: 0, pf: 0, pa: 0 };
   ms.forEach(m => { if (m.t1id) rec(m.t1id); if (m.t2id) rec(m.t2id); });
   ms.filter(m => (m.finished || m.drawn) && m.t1id && m.t2id).forEach(m => {
     const a = rec(m.t1id), b = rec(m.t2id), w1 = m.winnerSide === 1;
-    let g1 = 0, g2 = 0, p1 = 0, p2 = 0;
-    if (m.status === 'Walkover') { g1 = w1 ? 12 : 0; g2 = w1 ? 0 : 12; }
-    else { m.sets.slice(0, 2).forEach(x => { g1 += x.a || 0; g2 += x.b || 0; }); p1 = (m.sets[2].a || 0) + (m.tb.a || 0); p2 = (m.sets[2].b || 0) + (m.tb.b || 0); }
+    let g1 = 0, g2 = 0, p1 = 0, p2 = 0, s1 = 0, s2 = 0;
+    // a set counts only when it was finished (6-x with 2 clear, 7-5 or 7-6); a super tie-break counts as a set
+    const setDone = (a, b) => (Math.max(a, b) >= 6 && Math.abs(a - b) >= 2) || Math.max(a, b) === 7;
+    if (m.status === 'Walkover') { g1 = w1 ? 12 : 0; g2 = w1 ? 0 : 12; s1 = w1 ? 2 : 0; s2 = w1 ? 0 : 2; }
+    else {
+      m.sets.slice(0, 2).forEach(x => { const a = x.a || 0, b = x.b || 0; g1 += a; g2 += b; if (setDone(a, b)) { if (a > b) s1++; else s2++; } });
+      p1 = (m.sets[2].a || 0) + (m.tb.a || 0); p2 = (m.sets[2].b || 0) + (m.tb.b || 0);
+      if (m.tb.a != null && m.tb.b != null && m.tb.a !== m.tb.b) { if (m.tb.a > m.tb.b) s1++; else s2++; }
+    }
     a.p++; b.p++; if (!m.drawn) { (w1 ? a : b).w++; (w1 ? b : a).l++; }
+    a.sf += s1; a.sa += s2; b.sf += s2; b.sa += s1;
     a.gf += g1; a.ga += g2; b.gf += g2; b.ga += g1; a.pf += p1; a.pa += p2; b.pf += p2; b.pa += p1;
     if (!m.drawn) h2h[m.t1id + '|' + m.t2id] = h2h[m.t2id + '|' + m.t1id] = w1 ? m.t1id : m.t2id;
   });
-  const k = r => [r.w - r.l, r.gf - r.ga, r.pf - r.pa];
-  const cmp = (x, y) => { const a = k(x), b = k(y); for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return b[i] - a[i]; return 0; };
+  const k = r => [r.w - r.l, r.sf - r.sa, r.gf - r.ga, r.pf - r.pa];
+  const cmp = (x, y) => { const a = k(x), b = k(y); for (let i = 0; i < 4; i++) if (a[i] !== b[i]) return b[i] - a[i]; return 0; };
   const sorted = Object.values(st).sort((x, y) => cmp(x, y) || (parseInt(x.team.pos.slice(1), 10) || 0) - (parseInt(y.team.pos.slice(1), 10) || 0));
   const rows = []; let i = 0;
   while (i < sorted.length) { let j = i; while (j + 1 < sorted.length && !cmp(sorted[i], sorted[j + 1])) j++;
@@ -393,10 +400,10 @@ function groupCardHtml(level, cat, g) {
   return `<div class="group-card ${cat}">
     <div class="group-card-head"><span>${esc(level)} ${esc(cat)} &middot; ${esc(g)}</span><span class="tier-tag">${gi.played}/${gi.matches.length} played</span></div>
     <table class="standings">
-      <tr><th class="team-col">Pair</th><th>W</th><th>L</th><th>Games</th><th>TB pts</th></tr>
+      <tr><th class="team-col">Pair</th><th>W</th><th>L</th><th>Sets</th><th>Games</th><th>TB pts</th></tr>
       ${gi.rows.map((s, i) => `<tr class="clickable ${i < q && s.p ? 'rank-1' : ''}" data-team="${esc(s.id)}">
         <td class="team-col"><div class="rank-team-cell"><span class="rank-badge">${i + 1}</span><span class="rank-team-names">${s.team.named ? `<span class="rank-team-line">${esc(s.team.p1)}</span>${s.team.p2 ? `<span class="rank-team-line">${esc(s.team.p2)}</span>` : ''}` : `<span class="rank-team-line" style="color:var(--text-muted)">${esc(s.team.name)}</span>`}</span>${s.open && gi.complete ? '<span class="level-mark" title="Level on rules 1-4: the referee decides by a draw or a tie-break to 10">=</span>' : ''}</div></td>
-        <td>${s.w}</td><td>${s.l}</td><td>${s.gf}-${s.ga}</td><td>${s.pf}-${s.pa}</td></tr>`).join('')}
+        <td>${s.w}</td><td>${s.l}</td><td>${s.sf}-${s.sa}</td><td>${s.gf}-${s.ga}</td><td>${s.pf}-${s.pa}</td></tr>`).join('')}
     </table>
     <div class="group-foot">${gi.complete ? (cat === 'Men' ? `Group winner: <b>${esc(gi.rows[0].team.name)}</b>` : `Through: <b>${esc(gi.rows[0].team.name)}</b> and <b>${esc(gi.rows[1].team.name)}</b>`) : (cat === 'Men' ? (level === 'Pro' ? 'Winner goes to the semi-final qualifiers' : 'Winner goes to the semi-finals') : 'Top two go to the semi-finals')}</div>
   </div>`;
@@ -465,12 +472,13 @@ const LV_CARDS = [
     ['Match', '2 sets to 6 · golden point at 40-40 · tie-break to 7 at 6-6 · super tie-break to 10 at 1-1'],
     ['Final', 'Sunday 20 December'],
   ] },
-  { cls: 'lv-rank', name: 'Advanced · group places', when: 'in this order', rows: [
+  { cls: 'lv-rank', name: 'Group places', when: 'in this order', rows: [
     ['1', 'Match difference (won − lost)'],
-    ['2', 'Game difference (won − lost)'],
-    ['3', 'Tie-break + super tie-break points (won − lost)'],
-    ['4', 'Head-to-head'],
-    ['5', 'Still level: referee decides by a draw or a tie-break to 10'],
+    ['2', 'Set difference (won − lost)'],
+    ['3', 'Game difference (won − lost)'],
+    ['4', 'Tie-break + super tie-break points (won − lost)'],
+    ['5', 'Head-to-head'],
+    ['6', 'Still level: referee decides by a draw or a tie-break to 10'],
   ] },
   { cls: 'lv-court', name: 'On court', when: 'all levels', rows: [
     ['Warm-up', '5 minutes'],
