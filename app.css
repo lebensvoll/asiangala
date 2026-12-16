@@ -271,3 +271,5 @@ body[data-cat="Women"] .brand-sub .red-grad { background-image: linear-gradient(
 .match-card .card-court { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #aeb4bf; white-space: nowrap; }
 .match-card.compact .card-court { font-size: 9.5px; }
 .match-card .card-right { min-width: 0; gap: 10px; }
+/* Super tie-break cell: fixed width, number left-aligned, so the set columns of both rows line up (16 Dec) */
+.sb-set.sb-stb { min-width: 1.75em; justify-content: flex-start; text-align: left; }
