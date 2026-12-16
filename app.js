@@ -96,7 +96,7 @@ function proSoon() {
 if (!HIDE_PRO && typeof document !== 'undefined') {
   const bar = document.createElement('div');
   bar.style.cssText = 'position:sticky;top:0;z-index:999;background:#f2c26b;color:#1a1206;font-weight:700;text-align:center;padding:10px 14px;font-size:14px;line-height:1.35';
-  bar.innerHTML = '⚠ PRO WOMEN is HIDDEN on the public site (visitors see “Upcoming”). Pro Men is public. Pro edits here are saved, but not shown publicly. Ask Claude to unhide when ready.';
+  bar.innerHTML = '⚠ Hidden on the public site: PRO WOMEN (visitors see “Upcoming”) and the SATURDAY 19 DEC schedule (times show as TBA). Your edits to them are saved and appear publicly once unhidden. Ask Claude to unhide when ready.';
   document.body.insertBefore(bar, document.body.firstChild);
 }
 const passes = (level, cat) => !hiddenCat(level, cat) && (AG.FILTER.level === 'All' || AG.FILTER.level === level) && (AG.FILTER.cat === 'All' || AG.FILTER.cat === cat);
