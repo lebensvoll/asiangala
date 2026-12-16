@@ -198,14 +198,14 @@ function groupTable(level, cat, g) {
   const st = {}, h2h = {};
   const rec = id => st[id] = st[id] || { team: A.teamById[id] || { id, name: id, p1: id, p2: '', named: false, pos: '' }, id, p: 0, w: 0, l: 0, gf: 0, ga: 0, pf: 0, pa: 0 };
   ms.forEach(m => { if (m.t1id) rec(m.t1id); if (m.t2id) rec(m.t2id); });
-  ms.filter(m => m.finished && m.t1id && m.t2id).forEach(m => {
+  ms.filter(m => (m.finished || m.drawn) && m.t1id && m.t2id).forEach(m => {
     const a = rec(m.t1id), b = rec(m.t2id), w1 = m.winnerSide === 1;
     let g1 = 0, g2 = 0, p1 = 0, p2 = 0;
     if (m.status === 'Walkover') { g1 = w1 ? 12 : 0; g2 = w1 ? 0 : 12; }
     else { m.sets.slice(0, 2).forEach(x => { g1 += x.a || 0; g2 += x.b || 0; }); p1 = (m.sets[2].a || 0) + (m.tb.a || 0); p2 = (m.sets[2].b || 0) + (m.tb.b || 0); }
-    a.p++; b.p++; (w1 ? a : b).w++; (w1 ? b : a).l++;
+    a.p++; b.p++; if (!m.drawn) { (w1 ? a : b).w++; (w1 ? b : a).l++; }
     a.gf += g1; a.ga += g2; b.gf += g2; b.ga += g1; a.pf += p1; a.pa += p2; b.pf += p2; b.pa += p1;
-    h2h[m.t1id + '|' + m.t2id] = h2h[m.t2id + '|' + m.t1id] = w1 ? m.t1id : m.t2id;
+    if (!m.drawn) h2h[m.t1id + '|' + m.t2id] = h2h[m.t2id + '|' + m.t1id] = w1 ? m.t1id : m.t2id;
   });
   const k = r => [r.w - r.l, r.gf - r.ga, r.pf - r.pa];
   const cmp = (x, y) => { const a = k(x), b = k(y); for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return b[i] - a[i]; return 0; };
@@ -216,7 +216,7 @@ function groupTable(level, cat, g) {
     if (blk.length === 2) { const h = h2h[blk[0].id + '|' + blk[1].id]; if (h) { if (h !== blk[0].id) blk = [blk[1], blk[0]]; blk[0].h2h = blk[1].h2h = true; } else blk.forEach(r => r.open = true); }
     else if (blk.length > 2) blk.forEach(r => r.open = true);
     rows.push(...blk); i = j + 1; }
-  const played = ms.filter(m => m.finished).length;
+  const played = ms.filter(m => m.finished || m.drawn).length;
   const res = { rows, matches: ms, played, complete: ms.length > 0 && played === ms.length };
   if (A.groupCache) A.groupCache[key] = res; return res;
 }
@@ -249,6 +249,8 @@ function evaluate(m) {
   else if (r.any || raw === 'In Progress') { m.status = 'In Progress'; m.winnerSide = 0; }
   else { m.status = 'Scheduled'; m.winnerSide = 0; }
   m.finished = (m.status === 'Completed' || m.status === 'Walkover') && !!m.winnerSide;
+  // group match stopped by the time limit with equal games: closed as a draw (no winner), still counts in the group table
+  m.drawn = m.status === 'Completed' && !m.winnerSide && isGroup(m) && r.any;
 }
 AG.scoreResult = scoreResult; AG.buildModel = buildModel;
 
@@ -270,13 +272,14 @@ AG.stageLabel = stageLabel;
 function statusLabel(m) {
   if (m.status === 'In Progress') return 'On court';
   if (m.status === 'Walkover') return 'WO';
+  if (m.drawn) return 'Draw · time';
   if (m.status === 'Completed') return 'Completed';
   if (AG.APP.nextIds && AG.APP.nextIds.has(m.id)) return 'Up next';
   return '';
 }
 function matchCardHtml(m, opts) {
   opts = opts || {};
-  const live = m.status === 'In Progress', done = m.finished, next = !live && AG.APP.nextIds && AG.APP.nextIds.has(m.id);
+  const live = m.status === 'In Progress', done = m.finished || m.drawn, next = !live && AG.APP.nextIds && AG.APP.nextIds.has(m.id);
   const lbl = statusLabel(m), sc = m.status === 'Walkover' ? 'Walkover' : next ? 'Next' : m.status.replace(/\s+/g, '');
   const w1 = done && m.winnerSide === 1, w2 = done && m.winnerSide === 2, wo = m.status === 'Walkover';
   const extra = AG.decorateCard ? AG.decorateCard(m) : '';
