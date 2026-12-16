@@ -21,10 +21,10 @@ const LEVELS = ['Amateur', 'Advanced', 'Pro'];
 const CATS = ['Men', 'Women'];
 const LEVEL_TIER = { Pro: 'gold', Advanced: 'silver', Amateur: 'bronze' };
 const GROUP_ROUNDS = ['Group A', 'Group B', 'Group C', 'Group D'];
-const ROUND_ORDER = GROUP_ROUNDS.concat(['R1', 'R2', 'QF', 'SF', 'F']);
-const ROUND_NAME = { R1: 'Round 1', R2: 'Round 2', QF: 'Quarter-final', SF: 'Semi-final', F: 'Final' };
-const ROUND_SHORT = { R1: 'Round 1', R2: 'Round 2', QF: 'QF', SF: 'SF', F: 'Final' };
-const ROUND_PLURAL = { R1: 'Round 1', R2: 'Round 2', QF: 'Quarter-finals', SF: 'Semi-finals', F: 'Final' };
+const ROUND_ORDER = GROUP_ROUNDS.concat(['R1', 'R2', 'QF', 'SQ', 'SF', 'F']);
+const ROUND_NAME = { R1: 'Round 1', R2: 'Round 2', QF: 'Quarter-final', SQ: 'Semi-final qualifier', SF: 'Semi-final', F: 'Final' };
+const ROUND_SHORT = { R1: 'Round 1', R2: 'Round 2', QF: 'QF', SQ: 'SF qualifier', SF: 'SF', F: 'Final' };
+const ROUND_PLURAL = { R1: 'Round 1', R2: 'Round 2', QF: 'Quarter-finals', SQ: 'Semi-final qualifiers', SF: 'Semi-finals', F: 'Final' };
 GROUP_ROUNDS.forEach(g => { ROUND_NAME[g] = g; ROUND_SHORT[g] = g; ROUND_PLURAL[g] = g; });
 const isGroup = m => GROUP_ROUNDS.includes(m.round);
 
@@ -36,7 +36,7 @@ function formatOf(m) {
   // S3 T1/T2 = total tie-break points won in sets 1-2 (group standings, rule 3).
   if (m.level === 'Advanced') return { sets: 3, games: 6, decider: 'mtb', tb: 10, tbPts: true, label: '2 sets · golden point · TB to 7 at 6-6 · super TB to 10 at 1-1' };
   // Pro Men groups (17-18 Dec): same scoring as Advanced groups, 75-min slot
-  if (m.level === 'Pro' && isGroup(m)) return { sets: 3, games: 6, decider: 'mtb', tb: 10, tbPts: true, label: '2 sets · golden point · TB to 7 at 6-6 · super TB to 10 at 1-1' };
+  if (m.level === 'Pro' && (isGroup(m) || m.round === 'SQ')) return { sets: 3, games: 6, decider: 'mtb', tb: 10, tbPts: true, label: '2 sets · golden point · TB to 7 at 6-6 · super TB to 10 at 1-1' };
   if (m.level === 'Pro' && m.round === 'SF') return m.category === 'Men'
     ? { sets: 3, games: 6, decider: 'set', label: 'Best of 3 sets · TB to 7 at 6-6' }
     : { sets: 3, games: 6, decider: 'mtb', tb: 10, label: '2 sets · 10-pt match TB at 1-1' };
@@ -398,7 +398,7 @@ function groupCardHtml(level, cat, g) {
         <td class="team-col"><div class="rank-team-cell"><span class="rank-badge">${i + 1}</span><span class="rank-team-names">${s.team.named ? `<span class="rank-team-line">${esc(s.team.p1)}</span>${s.team.p2 ? `<span class="rank-team-line">${esc(s.team.p2)}</span>` : ''}` : `<span class="rank-team-line" style="color:var(--text-muted)">${esc(s.team.name)}</span>`}</span>${s.open && gi.complete ? '<span class="level-mark" title="Level on rules 1-4: the referee decides by a draw or a tie-break to 10">=</span>' : ''}</div></td>
         <td>${s.w}</td><td>${s.l}</td><td>${s.gf}-${s.ga}</td><td>${s.pf}-${s.pa}</td></tr>`).join('')}
     </table>
-    <div class="group-foot">${gi.complete ? (cat === 'Men' ? `Group winner: <b>${esc(gi.rows[0].team.name)}</b>` : `Through: <b>${esc(gi.rows[0].team.name)}</b> and <b>${esc(gi.rows[1].team.name)}</b>`) : (cat === 'Men' ? 'Winner goes to the semi-finals' : 'Top two go to the semi-finals')}</div>
+    <div class="group-foot">${gi.complete ? (cat === 'Men' ? `Group winner: <b>${esc(gi.rows[0].team.name)}</b>` : `Through: <b>${esc(gi.rows[0].team.name)}</b> and <b>${esc(gi.rows[1].team.name)}</b>`) : (cat === 'Men' ? (level === 'Pro' ? 'Winner goes to the semi-final qualifiers' : 'Winner goes to the semi-finals') : 'Top two go to the semi-finals')}</div>
   </div>`;
 }
 function teamState(t) {
@@ -406,14 +406,14 @@ function teamState(t) {
   const last = ms[ms.length - 1], done = ms.filter(m => m.finished);
   const won = done.filter(m => (m.winnerSide === 1 ? m.side1 : m.side2).team === t).length;
   let gf = 0, ga = 0; done.forEach(m => { const me = m.side1.team === t ? 1 : 2; (m.fmt.tbPts ? m.sets.slice(0, 2) : m.sets).forEach(s => { if (s.a == null || s.b == null) return; gf += me === 1 ? s.a : s.b; ga += me === 1 ? s.b : s.a; }); });
-  let txt = t.seed ? 'Seed · starts in QF' : '', cls = '';
+  let txt = t.seed ? (t.level === 'Pro' && t.category === 'Men' ? 'Seed · straight to the semi-finals (Sat 19 Dec)' : 'Seed · starts in QF') : '', cls = '';
   if (last) {
     if (last.finished) {
       const w = (last.winnerSide === 1 ? last.side1 : last.side2).team === t;
       if (isGroup(last)) {
         const gi = groupTable(t.level, t.category, last.round), at = gi.rows.findIndex(r => r.team === t), q = t.category === 'Men' ? 1 : 2;
         if (!gi.complete) { txt = `${last.round} · ${gi.rows[at] ? gi.rows[at].p : 0} of ${gi.matches.filter(x => x.t1id === t.id || x.t2id === t.id).length} played`; cls = 'st-alive'; }
-        else if (at < q && !gi.rows[at].open) { txt = `${at === 0 ? '1st' : '2nd'} in ${last.round} · semi-final`; cls = 'st-alive'; }
+        else if (at < q && !gi.rows[at].open) { txt = `${at === 0 ? '1st' : '2nd'} in ${last.round} · ${t.level === 'Pro' ? 'semi-final qualifier' : 'semi-final'}`; cls = 'st-alive'; }
         else if (gi.rows[at] && gi.rows[at].open) { txt = `${last.round} · level: referee decides (draw or tie-break to 10)`; }
         else { txt = `Out · ${at + 1}${['st', 'nd', 'rd', 'th'][Math.min(at, 3)]} in ${last.round}`; cls = 'st-out'; }
       }
@@ -483,7 +483,8 @@ function renderFormat() {
   const fmtRows = [
     ['Amateur · all rounds incl. final', 'Best of 3 sets · Star Point (deciding point at deuce)', 'Sets 1 and 2 to 6', 'Super tie-break to 10 at 1-1 (win by 2) · 60-min slot'],
     ['Advanced · groups and semi-finals (Wed 16 Dec)', '2 sets to 6 · golden point at 40-40', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1 · 60-min slot'],
-    ['Pro men · groups (Thu 17 & Fri 18 Dec)', '2 sets to 6 · golden point at 40-40', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1 · 75-min slot · group winners to the semi-finals'],
+    ['Pro men · groups (Thu 17 & Fri 18 Dec)', '2 sets to 6 · golden point at 40-40', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1 · 75-min slot · group winners to the semi-final qualifiers'],
+    ['Pro men · semi-final qualifiers (Fri 18 Dec)', '2 sets to 6 · golden point at 40-40', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1 · winners meet the 2 seeded pairs in the semi-finals'],
     ['Pro men · Semi-final', 'Best of 3 sets to 6', 'Tie-break to 7 at 6-6', '90-min cap'],
     ['Pro women · Semi-final', '2 sets to 6', 'Tie-break to 7 at 6-6', '10-pt match tie-break at 1-1 · 70 min'],
     ['Advanced & Pro finals (Sun 20 Dec)', 'Best of 3 sets to 6', 'Tie-break to 7 at 6-6, every set', '60 min · Pro men 95 min'],
