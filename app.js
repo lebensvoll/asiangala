@@ -293,7 +293,7 @@ function matchCardHtml(m, opts) {
   const timeHtml = done ? '' : hiddenDay(m) ? `<span class="match-start"><small>Sat 19 Dec</small>TBA</span>` : `<span class="match-start">${dayTxt ? `<small>${esc(dayTxt)}</small>` : ''}${esc(m.start)}</span>`;
   const courtHtml = m.court && !done && !hiddenDay(m) ? `<span class="card-court">${esc(m.court)}</span>` : '';
   return `
-    <div class="match-card ${m.category} ${live ? 'live' : ''} ${done ? 'completed' : ''} ${next ? 'next' : ''} ${extra}" data-mid="${esc(m.id)}">
+    <div class="match-card ${m.category} ${['SQ', 'SF', 'F'].includes(m.round) ? 'rnd-' + m.round : ''} ${live ? 'live' : ''} ${done ? 'completed' : ''} ${next ? 'next' : ''} ${extra}" data-mid="${esc(m.id)}">
       <div class="match-card-top">
         <span class="match-num">${esc(m.id)}</span>
         <span class="match-tag">${esc(tag)}</span>
