@@ -83,6 +83,9 @@ const courtNo = c => { const m = str(c).match(/(\d+)/); return m ? +m[1] : 0; };
 const HIDE_PRO = typeof location === 'undefined' || !/admin/.test(location.pathname || '');
 const hiddenCat = (level, cat) => HIDE_PRO && level === 'Pro' && cat === 'Women';
 const pub = ms => ms.filter(m => !hiddenCat(m.level, m.category));
+// Saturday 19 Dec schedule is being reworked (16 Dec): public site hides its times, courts and schedule cards; admin sees all
+const HIDE_DAYS = ['2026-12-19'];
+const hiddenDay = m => HIDE_PRO && HIDE_DAYS.includes(m.date);
 function proSoon() {
   if (!HIDE_PRO || !(AG.FILTER.level === 'All' || AG.FILTER.level === 'Pro')) return '';
   const cats = ['Women'].filter(c => AG.FILTER.cat === 'All' || AG.FILTER.cat === c); if (!cats.length) return '';
@@ -287,8 +290,8 @@ function matchCardHtml(m, opts) {
   const tag = grp ? (opts.full ? `${m.level} ${m.category} ${grp}` : `${m.level} ${grp}`) : opts.full ? stageLabel(m) : `${m.level} · ${ROUND_SHORT[m.round] || m.round}`;
   // finished matches: only the status pill (no time, no court); others: court as a small silver label + time
   const dayTxt = m.round === 'F' ? shortDay(m.date) + ' ' + (+m.date.slice(8)) + ' Dec' : opts.showDay ? shortDay(m.date) : '';
-  const timeHtml = done ? '' : `<span class="match-start">${dayTxt ? `<small>${esc(dayTxt)}</small>` : ''}${esc(m.start)}</span>`;
-  const courtHtml = m.court && !done ? `<span class="card-court">${esc(m.court)}</span>` : '';
+  const timeHtml = done ? '' : hiddenDay(m) ? `<span class="match-start"><small>Sat 19 Dec</small>TBA</span>` : `<span class="match-start">${dayTxt ? `<small>${esc(dayTxt)}</small>` : ''}${esc(m.start)}</span>`;
+  const courtHtml = m.court && !done && !hiddenDay(m) ? `<span class="card-court">${esc(m.court)}</span>` : '';
   return `
     <div class="match-card ${m.category} ${live ? 'live' : ''} ${done ? 'completed' : ''} ${next ? 'next' : ''} ${extra}" data-mid="${esc(m.id)}">
       <div class="match-card-top">
@@ -355,7 +358,7 @@ function renderChampions() {
 function renderSchedule() {
   const wrap = document.getElementById('scheduleList');
   const f = (document.getElementById('matchSearch').value || '').trim().toLowerCase();
-  const ms = AG.APP.matches.filter(m => passes(m.level, m.category) && (!f || m.id.toLowerCase() === f || (m.side1.label + ' ' + m.side2.label + ' ' + stageLabel(m) + ' ' + m.court).toLowerCase().includes(f)));
+  const ms = AG.APP.matches.filter(m => passes(m.level, m.category) && !hiddenDay(m) && (!f || m.id.toLowerCase() === f || (m.side1.label + ' ' + m.side2.label + ' ' + stageLabel(m) + ' ' + m.court).toLowerCase().includes(f)));
   if (!ms.length) { wrap.innerHTML = (f ? '' : proSoon()) || '<div class="empty-state">No matches found.</div>'; return; }
   const byDate = {}; ms.forEach(m => { (byDate[m.date] = byDate[m.date] || []).push(m); });
   const today = bkkDate(new Date());
@@ -423,7 +426,7 @@ function teamState(t) {
         if (lastOut) { txt = 'Out · lowest game difference among quarter-final winners'; cls = 'st-out'; }
         else { txt = 'Through · waiting for the next match'; cls = 'st-alive'; }
       }
-    } else { const nx = ms.find(m => !m.finished) || last; txt = `${ROUND_NAME[nx.round]} · ${shortDay(nx.date)} ${nx.start} · ${nx.court}`; cls = last.status === 'In Progress' ? 'st-alive' : ''; }
+    } else { const nx = ms.find(m => !m.finished) || last; txt = hiddenDay(nx) ? `${ROUND_NAME[nx.round]} · Sat 19 Dec · time TBA` : `${ROUND_NAME[nx.round]} · ${shortDay(nx.date)} ${nx.start} · ${nx.court}`; cls = last.status === 'In Progress' ? 'st-alive' : ''; }
   }
   const ov = STATUS_OVERRIDE[t.id]; if (ov) { txt = ov.txt; cls = ov.cls; }
   return { p: done.length, w: won, gf, ga, txt, cls };
