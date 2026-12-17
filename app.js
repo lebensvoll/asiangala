@@ -93,9 +93,9 @@ const hiddenCat = (level, cat) => HIDE_PRO && HIDE_CATS.includes(level + '|' + c
 // matches kept in the data (standings, sources) but not listed on the public page
 const SOFT_HIDE = [];
 // public page shows these matches with neutral names (data and standings keep the real pairs)
-const MASK_SIDES = { 'PM-11': ['Team A', 'Team B'] };
+const MASK_SIDES = { 'PM-11': ['Wildcard 1', 'Wildcard 2'] };
 // how an unresolved source is shown (PM-11 is hidden, its winner joins group D as a wildcard)
-const SRC_ALIAS = { 'Winner PM-11': 'Wildcard' };
+const SRC_ALIAS = { 'Winner PM-11': 'PM-11 Wildcard' };
 const softHidden = m => HIDE_PRO && SOFT_HIDE.includes(m.id);
 const pub = ms => ms.filter(m => !hiddenCat(m.level, m.category) && !softHidden(m));
 // Saturday 19 Dec schedule is being reworked (16 Dec): public site hides its times, courts and schedule cards; admin sees all
