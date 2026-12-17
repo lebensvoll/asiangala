@@ -241,7 +241,9 @@ function groupTable(level, cat, g) {
     else if (blk.length > 2) blk.forEach(r => r.open = true);
     rows.push(...blk); i = j + 1; }
   const played = ms.filter(m => m.finished || m.drawn).length;
-  const res = { rows, matches: ms, played, complete: ms.length > 0 && played === ms.length };
+  // pairs still coming from another match (e.g. Winner PM-11): reserve a row
+  const pending = Array.from(new Set(ms.flatMap(m => [[m.side1, m.src1], [m.side2, m.src2]]).filter(([sd, src]) => src && !(sd && sd.team)).map(([, src]) => src)));
+  const res = { rows, matches: ms, played, pending, complete: ms.length > 0 && played === ms.length };
   if (A.groupCache) A.groupCache[key] = res; return res;
 }
 AG.groupTable = groupTable;
@@ -420,6 +422,7 @@ function groupCardHtml(level, cat, g) {
       ${gi.rows.map((s, i) => `<tr class="clickable ${i < q && s.p ? 'rank-1' : ''}" data-team="${esc(s.id)}">
         <td class="team-col"><div class="rank-team-cell"><span class="rank-badge">${i + 1}</span><span class="rank-team-names">${s.team.named ? `<span class="rank-team-line">${esc(s.team.p1)}</span>${s.team.p2 ? `<span class="rank-team-line">${esc(s.team.p2)}</span>` : ''}` : `<span class="rank-team-line" style="color:var(--text-muted)">${esc(s.team.name)}</span>`}</span>${s.open && gi.complete ? '<span class="level-mark" title="Level on rules 1-4: the referee decides by a draw or a tie-break to 10">=</span>' : ''}</div></td>
         <td>${s.w}</td><td>${s.l}</td><td>${s.sf}-${s.sa}</td><td>${s.gf}-${s.ga}</td><td>${s.pf}-${s.pa}</td></tr>`).join('')}
+      ${gi.pending.map((src, i) => `<tr class="grp-pending"><td class="team-col"><div class="rank-team-cell"><span class="rank-badge">${gi.rows.length + i + 1}</span><span class="rank-team-names"><span class="rank-team-line"><b>${esc(src)}</b></span></span></div><div class="grp-pending-sub">qualifies to this group</div></td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>`).join('')}
     </table>
     <div class="group-foot">${gi.complete ? (cat === 'Men' ? `Group winner: <b>${esc(gi.rows[0].team.name)}</b>` : `Through: <b>${esc(gi.rows[0].team.name)}</b> and <b>${esc(gi.rows[1].team.name)}</b>`) : (cat === 'Men' ? (level === 'Pro' ? 'Winner goes to the semi-final qualifiers' : 'Winner goes to the semi-finals') : 'Top two go to the semi-finals')}</div>
   </div>`;

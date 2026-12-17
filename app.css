@@ -353,3 +353,5 @@ body[data-cat="Men"] .brand-sub .red-grad { background-image: linear-gradient(10
 }
 .view-mobile .mdx-win.mdx-dim { display: none; }
 .view-mobile .mdx-chip small { display: none; }
+.grp-pending td { color: var(--text-muted); border-top: 1px dashed var(--border); } .grp-pending .grp-pending-sub { font-size: 11px; font-style: italic; opacity: .8; margin: 2px 0 0 50px; }
+.grp-pending .rank-team-names { display: flex; flex-direction: column; white-space: normal; } .grp-pending .rank-team-line { white-space: normal; overflow: visible; }
