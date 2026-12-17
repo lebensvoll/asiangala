@@ -100,7 +100,7 @@
     document.getElementById('mdTime').textContent = `${U.dayLabel(m.date)} · ${m.start} · ${m.court} · ${fmt.label}`;
     const max = h => h.startsWith('TB') || / TB /.test(h) || (fmt.tbPts && h.startsWith('S3')) ? 40 : fmt.games + 1;
     // set tie-break points: a box under each set, shown when the set is 7-6 / 6-7 (or already filled)
-    const tbBox = i => `<div class="adm-set adm-settb" data-set="${i}"><div class="adm-set-title">Set ${i} tie-break to 7 · points</div>
+    const tbBox = i => `<div class="adm-set adm-settb" data-set="${i}"><div class="adm-set-title">Tie-break · points</div>
       <div class="adm-score-row"><span class="who" title="${esc(name(1))}">${esc(name(1))}</span>${stepper(`S${i} TB T1`)}</div>
       <div class="adm-score-row"><span class="who" title="${esc(name(2))}">${esc(name(2))}</span>${stepper(`S${i} TB T2`)}</div></div>`;
     const stepper = h => `<span class="adm-stepper" data-h="${h}"><button type="button" data-d="-1" aria-label="minus">−</button><input inputmode="numeric" value="${esc(f[h])}" aria-label="${h}"><button type="button" data-d="1" aria-label="plus">+</button></span>`;
@@ -109,29 +109,47 @@
       <div class="adm-score-row"><span class="who" title="${esc(name(2))}">${esc(name(2))}</span>${stepper(b)}</div></div>`;
     let boxes;
     if (fmt.sets === 1) boxes = setBox(`Set · to ${fmt.games} (tie-break at ${fmt.games - 1}-${fmt.games - 1})`, 'S1 T1', 'S1 T2');
-    else if (fmt.decider === 'mtb') boxes = setBox('Set 1 · to 6 · TB to 7 at 6-6', 'S1 T1', 'S1 T2') + tbBox(1) + setBox('Set 2 · to 6 · TB to 7 at 6-6', 'S2 T1', 'S2 T2') + tbBox(2) + setBox(`Super tie-break to ${fmt.tb} · only at one set all`, 'TB T1', 'TB T2', 'adm-deciding');
-    else boxes = setBox('Set 1 · to 6 · TB to 7 at 6-6', 'S1 T1', 'S1 T2') + tbBox(1) + setBox('Set 2 · to 6 · TB to 7 at 6-6', 'S2 T1', 'S2 T2') + tbBox(2) + setBox('Set 3 · only at one set all · TB to 7 at 6-6', 'S3 T1', 'S3 T2', 'adm-deciding') + tbBox(3);
+    const col = h => `<div class="mdx-col">${h}</div>`;
+    if (fmt.sets === 1) boxes = col(boxes);
+    else if (fmt.decider === 'mtb') boxes = col(setBox('Set 1 · to 6', 'S1 T1', 'S1 T2') + tbBox(1)) + col(setBox('Set 2 · to 6', 'S2 T1', 'S2 T2') + tbBox(2)) + col(setBox(`Super tie-break to ${fmt.tb} · at one set all`, 'TB T1', 'TB T2', 'adm-deciding'));
+    else boxes = col(setBox('Set 1 · to 6', 'S1 T1', 'S1 T2') + tbBox(1)) + col(setBox('Set 2 · to 6', 'S2 T1', 'S2 T2') + tbBox(2)) + col(setBox('Set 3 · at one set all', 'S3 T1', 'S3 T2', 'adm-deciding') + tbBox(3));
     const teamSel = k => { const src = k === 1 ? m.src1 : m.src2, cur = f[`Team ${k} ID`];
       return `<div class="adm-field"><label>Team ${k}</label><select data-f="Team ${k} ID">${src ? `<option value="">Auto · ${esc(src)}</option>` : ''}${teams.map(t => `<option value="${esc(t.id)}"${cur === t.id ? ' selected' : ''}>${esc(t.pos)} · ${esc(t.name)}</option>`).join('')}</select></div>`; };
     const body = document.getElementById('mdBody');
-    body.innerHTML = `<div class="adm-form">
-      ${boxes}
-      <div class="adm-preview" id="edMsg"></div>
-      <div class="adm-row2">
-        <div class="adm-field"><label>Status</label><select id="edStatus"><option value="Auto">Auto (from the score)</option><option value="In Progress">On court, no score yet</option><option value="Walkover">Walkover / retired</option></select></div>
-        <div class="adm-field"><label>Winner (WO / retired)</label><select id="edWinner"><option value="">—</option><option value="1">Team 1</option><option value="2">Team 2</option></select></div>
+    const IC = {
+      auto: '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>',
+      court: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="9"/></svg>',
+      wo: '<svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/></svg>' };
+    const chip = (grp, v, label, icon, sub) => `<button type="button" class="mdx-chip" data-g="${grp}" data-v="${esc(v)}">${icon || ''}<span><b>${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></button>`;
+    body.innerHTML = `<div class="adm-form mdx">
+      <div class="mdx-score">
+        <div class="mdx-sets">${boxes}</div>
+        <div class="adm-preview" id="edMsg"></div>
       </div>
-      <div class="adm-row2">
-        <div class="adm-field"><label>Court</label><select data-f="Court">${courts.map(c => `<option${c === f.Court ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
-        <div class="adm-field"><label>Start</label><input type="time" data-f="Start" value="${esc(f.Start)}" step="300"></div>
+      <div class="mdx-side">
+        <div class="adm-field"><label>Status</label><div class="mdx-chips">
+          ${chip('st', 'Auto', 'Auto', IC.auto, 'from the score')}${chip('st', 'In Progress', 'On court', IC.court, 'no score yet')}${chip('st', 'Walkover', 'Walkover', IC.wo, 'or retired')}
+        </div><input type="hidden" id="edStatus"></div>
+        <div class="adm-field mdx-win"><label>Winner · walkover / retired</label><div class="mdx-chips">
+          ${chip('win', '1', name(1), '', 'Team 1')}${chip('win', '2', name(2), '', 'Team 2')}
+        </div><input type="hidden" id="edWinner"></div>
+        <div class="adm-field"><label>Court</label><div class="mdx-chips mdx-courts">${courts.map(c => chip('court', c, c.replace('Court ', ''), '', '')).join('')}</div><input type="hidden" data-f="Court" value="${esc(f.Court)}"></div>
+        <div class="adm-row2">
+          <div class="adm-field"><label>Day</label><select data-f="Date">${days.map(d => `<option value="${d}"${d === f.Date ? ' selected' : ''}>${U.dayLabel(d)}</option>`).join('')}</select></div>
+          <div class="adm-field"><label>Start</label><input type="time" data-f="Start" value="${esc(f.Start)}" step="300"></div>
+        </div>
+        <div class="adm-row2">${teamSel(1)}${teamSel(2)}</div>
+        <div class="adm-field"><label>Note</label><input type="text" data-f="Note" value="${esc(f.Note)}" maxlength="200"></div>
+        ${edits[m.id] && !edits[m.id].synced ? '<div class="adm-hint" style="color:var(--walkover)">This match has an unsynced change on this device.</div>' : ''}
       </div>
-      <div class="adm-field"><label>Day</label><select data-f="Date">${days.map(d => `<option value="${d}"${d === f.Date ? ' selected' : ''}>${U.dayLabel(d)}</option>`).join('')}</select></div>
-      ${teamSel(1)}${teamSel(2)}
-      <div class="adm-field"><label>Note</label><input type="text" data-f="Note" value="${esc(f.Note)}" maxlength="200"></div>
-      ${edits[m.id] && !edits[m.id].synced ? '<div class="adm-hint" style="color:var(--walkover)">This match has an unsynced change on this device.</div>' : ''}
-      <div class="adm-actions"><button class="adm-btn primary" type="button" id="edSave">Save result</button><button class="adm-btn" type="button" id="edClear">Clear score</button><button class="adm-btn" type="button" id="edCancel">Cancel</button></div>
+      <div class="adm-actions mdx-actions"><button class="adm-btn primary" type="button" id="edSave">Save result</button><button class="adm-btn" type="button" id="edClear">Clear score</button><button class="adm-btn" type="button" id="edCancel">Cancel</button></div>
     </div>`;
-    body.querySelector('#edStatus').value = st; body.querySelector('#edWinner').value = f.Winner === '1' || f.Winner === '2' ? f.Winner : '';
+    const paint = () => { body.querySelectorAll('.mdx-chip').forEach(c => { const tgt = c.dataset.g === 'st' ? '#edStatus' : c.dataset.g === 'win' ? '#edWinner' : '[data-f="Court"]';
+      c.classList.toggle('on', body.querySelector(tgt).value === c.dataset.v); });
+      body.querySelector('.mdx-win').classList.toggle('mdx-dim', body.querySelector('#edStatus').value !== 'Walkover'); };
+    body.querySelectorAll('.mdx-chip').forEach(c => c.addEventListener('click', () => { const g = c.dataset.g, tgt = body.querySelector(g === 'st' ? '#edStatus' : g === 'win' ? '#edWinner' : '[data-f="Court"]');
+      tgt.value = g === 'win' && tgt.value === c.dataset.v ? '' : c.dataset.v; paint(); }));
+    body.querySelector('#edStatus').value = st; body.querySelector('#edWinner').value = f.Winner === '1' || f.Winner === '2' ? f.Winner : ''; paint();
     const val = h => { const i = body.querySelector(`.adm-stepper[data-h="${h}"] input`); return i ? i.value.trim() : ''; };
     function check() {
       const t = { sets: [['S1 T1', 'S1 T2'], ['S2 T1', 'S2 T2'], ['S3 T1', 'S3 T2']].map(([a, b]) => ({ a: U.num(val(a)), b: U.num(val(b)) })), tb: { a: U.num(val('TB T1')), b: U.num(val('TB T2')) } };
@@ -150,7 +168,7 @@
     });
     check();
     body.querySelector('#edCancel').onclick = () => AG.closePanel('matchDrawer');
-    body.querySelector('#edClear').onclick = () => { body.querySelectorAll('.adm-stepper input').forEach(i => { i.value = ''; }); body.querySelector('#edStatus').value = 'Auto'; body.querySelector('#edWinner').value = ''; check(); };
+    body.querySelector('#edClear').onclick = () => { body.querySelectorAll('.adm-stepper input').forEach(i => { i.value = ''; }); body.querySelector('#edStatus').value = 'Auto'; body.querySelector('#edWinner').value = ''; paint(); check(); };
     body.querySelector('#edSave').onclick = () => {
       const r = check(), stv = body.querySelector('#edStatus').value, win = body.querySelector('#edWinner').value;
       if (stv === 'Walkover' && !win) { toast('Pick the winner for a walkover', true); return; }
