@@ -90,7 +90,12 @@ const HIDE_PRO = typeof location === 'undefined' || !/admin/.test(location.pathn
 // 17 Dec: Pro Women public (semi-finals only). Add a category here to hide it again: ['Pro|Women']
 const HIDE_CATS = [];
 const hiddenCat = (level, cat) => HIDE_PRO && HIDE_CATS.includes(level + '|' + cat);
-const pub = ms => ms.filter(m => !hiddenCat(m.level, m.category));
+// matches kept in the data (standings, sources) but not listed on the public page
+const SOFT_HIDE = ['PM-11'];
+// how an unresolved source is shown (PM-11 is hidden, its winner joins group D as a wildcard)
+const SRC_ALIAS = { 'Winner PM-11': 'Wildcard' };
+const softHidden = m => HIDE_PRO && SOFT_HIDE.includes(m.id);
+const pub = ms => ms.filter(m => !hiddenCat(m.level, m.category) && !softHidden(m));
 // Saturday 19 Dec schedule is being reworked (16 Dec): public site hides its times, courts and schedule cards; admin sees all
 const HIDE_DAYS = [];
 // matches kept off the public site (admin still sees them)
@@ -177,7 +182,7 @@ function side(id, src, m) {
   if (mm) {
     const f = A.matchById[mm[2].toUpperCase()];
     if (f && f.finished) { const w = f.winnerSide === 1 ? f.side1 : f.side2, l = f.winnerSide === 1 ? f.side2 : f.side1; const s = mm[1].toLowerCase() === 'winner' ? w : l; return { team: s.team, label: s.label, manual: false, src }; }
-    return { team: null, label: `${mm[1]} ${mm[2].toUpperCase()}`, manual: false, src };
+    return { team: null, label: SRC_ALIAS[src] || `${mm[1]} ${mm[2].toUpperCase()}`, manual: false, src };
   }
   return { team: null, label: src || 'TBD', manual: false, src };
 }
@@ -360,7 +365,7 @@ function computeNext() {
   if (started) {
     const cur = A.matches.find(m => !m.finished); const day = cur ? cur.date : '';
     const seen = new Set();
-    A.matches.forEach(m => { if (m.date !== day || m.status !== 'Scheduled' || seen.has(m.court)) return; seen.add(m.court); if (m.side1.team || m.side2.team) ids.add(m.id); });
+    A.matches.forEach(m => { if (softHidden(m) || m.date !== day || m.status !== 'Scheduled' || seen.has(m.court)) return; seen.add(m.court); if (m.side1.team || m.side2.team) ids.add(m.id); });
   }
   A.nextIds = ids;
 }
@@ -383,7 +388,7 @@ function renderChampions() {
 function renderSchedule() {
   const wrap = document.getElementById('scheduleList');
   const f = (document.getElementById('matchSearch').value || '').trim().toLowerCase();
-  const ms = AG.APP.matches.filter(m => passes(m.level, m.category) && !hiddenDay(m) && (!f || m.id.toLowerCase() === f || (m.side1.label + ' ' + m.side2.label + ' ' + stageLabel(m) + ' ' + m.court).toLowerCase().includes(f)));
+  const ms = AG.APP.matches.filter(m => passes(m.level, m.category) && !hiddenDay(m) && !softHidden(m) && (!f || m.id.toLowerCase() === f || (m.side1.label + ' ' + m.side2.label + ' ' + stageLabel(m) + ' ' + m.court).toLowerCase().includes(f)));
   if (!ms.length) { wrap.innerHTML = (f ? '' : proSoon()) || '<div class="empty-state">No matches found.</div>'; return; }
   const byDate = {}; ms.forEach(m => { (byDate[m.date] = byDate[m.date] || []).push(m); });
   const today = bkkDate(new Date());
@@ -422,13 +427,13 @@ function groupCardHtml(level, cat, g) {
       ${gi.rows.map((s, i) => `<tr class="clickable ${i < q && s.p ? 'rank-1' : ''}" data-team="${esc(s.id)}">
         <td class="team-col"><div class="rank-team-cell"><span class="rank-badge">${i + 1}</span><span class="rank-team-names">${s.team.named ? `<span class="rank-team-line">${esc(s.team.p1)}</span>${s.team.p2 ? `<span class="rank-team-line">${esc(s.team.p2)}</span>` : ''}` : `<span class="rank-team-line" style="color:var(--text-muted)">${esc(s.team.name)}</span>`}</span>${s.open && gi.complete ? '<span class="level-mark" title="Level on rules 1-4: the referee decides by a draw or a tie-break to 10">=</span>' : ''}</div></td>
         <td>${s.w}</td><td>${s.l}</td><td>${s.sf}-${s.sa}</td><td>${s.gf}-${s.ga}</td><td>${s.pf}-${s.pa}</td></tr>`).join('')}
-      ${gi.pending.map((src, i) => `<tr class="grp-pending"><td class="team-col"><div class="rank-team-cell"><span class="rank-badge">${gi.rows.length + i + 1}</span><span class="rank-team-names"><span class="rank-team-line"><b>${esc(src)}</b></span></span></div><div class="grp-pending-sub">qualifies to this group</div></td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>`).join('')}
+      ${gi.pending.map((src, i) => `<tr class="grp-pending"><td class="team-col"><div class="rank-team-cell"><span class="rank-badge">${gi.rows.length + i + 1}</span><span class="rank-team-names"><span class="rank-team-line"><b>${esc(SRC_ALIAS[src] || src)}</b></span></span></div><div class="grp-pending-sub">qualifies to this group</div></td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>`).join('')}
     </table>
     <div class="group-foot">${gi.complete ? (cat === 'Men' ? `Group winner: <b>${esc(gi.rows[0].team.name)}</b>` : `Through: <b>${esc(gi.rows[0].team.name)}</b> and <b>${esc(gi.rows[1].team.name)}</b>`) : (cat === 'Men' ? (level === 'Pro' ? 'Winner goes to the semi-final qualifiers' : 'Winner goes to the semi-finals') : 'Top two go to the semi-finals')}</div>
   </div>`;
 }
 function teamState(t) {
-  const ms = AG.APP.matches.filter(m => m.side1.team === t || m.side2.team === t).sort((a, b) => ROUND_ORDER.indexOf(a.round) - ROUND_ORDER.indexOf(b.round));
+  const ms = AG.APP.matches.filter(m => !softHidden(m) && (m.side1.team === t || m.side2.team === t)).sort((a, b) => ROUND_ORDER.indexOf(a.round) - ROUND_ORDER.indexOf(b.round));
   const last = ms[ms.length - 1], done = ms.filter(m => m.finished);
   const won = done.filter(m => (m.winnerSide === 1 ? m.side1 : m.side2).team === t).length;
   let gf = 0, ga = 0; done.forEach(m => { const me = m.side1.team === t ? 1 : 2; (m.fmt.tbPts ? m.sets.slice(0, 2) : m.sets).forEach(s => { if (s.a == null || s.b == null) return; gf += me === 1 ? s.a : s.b; ga += me === 1 ? s.b : s.a; }); });
@@ -549,7 +554,7 @@ AG.openPanel = openPanel; AG.closePanel = closePanel;
 AG.closePanels = () => document.querySelectorAll('.side-panel.open').forEach(p => closePanel(p.id));
 function openTeamDrawer(id) {
   const A = AG.APP, t = A.teamById[id]; if (!t) return;
-  const ms = A.matches.filter(m => m.side1.team === t || m.side2.team === t);
+  const ms = A.matches.filter(m => !softHidden(m) && (m.side1.team === t || m.side2.team === t));
   document.getElementById('drawerTitle').textContent = t.name;
   document.getElementById('drawerSub').textContent = `${t.level} ${t.category} · position ${t.pos}${t.seed ? ' · seed' : ''}`;
   document.getElementById('drawerBody').innerHTML = (ms.length ? `<h4>Matches</h4><div class="match-list">${ms.map(m => matchCardHtml(m, { showDay: true, full: true })).join('')}</div>` : '<div class="empty-state">No matches yet.</div>') +
