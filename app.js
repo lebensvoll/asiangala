@@ -33,7 +33,7 @@ const isGroup = m => GROUP_ROUNDS.includes(m.round);
 
 // Scoring per stage (from the ASIAN GALA DRAWS rules)
 function formatOf(m) {
-  if (m.level === 'Amateur') return { sets: 3, games: 6, decider: 'mtb', tb: 10, label: 'Best of 3 · super TB to 10 at 1-1' };
+  if (m.level === 'Amateur') return { sets: 3, games: 6, decider: 'mtb', tb: 10, label: '2 sets to 6 · super TB to 10 at 1-1' };
   // Finals 20 Dec: Pro Men best of 3 sets; Advanced (men + women) and Pro Women 2 sets + super TB to 10 at 1-1
   if (m.round === 'F') return (m.level === 'Pro' && m.category === 'Men')
     ? { sets: 3, games: 6, decider: 'set', label: 'Best of 3 sets · TB to 7 at 6-6' }
@@ -476,7 +476,7 @@ const LV_CARDS = [
   { cls: 'lv-am', name: 'Amateur', when: 'Sun 13 Dec · from 12:00', rows: [
     ['Draw', 'Knockout from the quarter-finals'],
     ['Women', '5 quarter-finals → 4 best winners by game difference* → semis #1 v #4, #2 v #3'],
-    ['Match', 'Best of 3 · super tie-break to 10 at 1-1'],
+    ['Match', '2 sets to 6 · super tie-break to 10 at 1-1'],
   ], foot: '* games won minus lost; a super tie-break counts as 1 game to nil; then fewer games lost; then a coin toss' },
   { cls: 'lv-adv', name: 'Advanced', when: 'Wed 16 Dec · from 11:00', rows: [
     ['Groups', 'Round robin · 3 matches per pair'],
@@ -509,7 +509,7 @@ const LV_CARDS = [
 ];
 function renderFormat() {
   const fmtRows = [
-    ['Amateur · all rounds incl. final', 'Best of 3 sets', 'Sets 1 and 2 to 6', 'Super tie-break to 10 at 1-1 (win by 2)', 'past'],
+    ['Amateur · all rounds incl. final', '2 sets to 6', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1 (win by 2)', 'past'],
     ['Advanced · groups and semi-finals (Wed 16 Dec)', '2 sets to 6', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1', 'past'],
     ['Pro men · groups (Thu 17 & Fri 18 Dec)', '2 sets to 6', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1 · group winners to the semi-final qualifiers'],
     ['Pro men · semi-final qualifiers (Fri 18 Dec)', '2 sets to 6', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1 · winners meet the 2 seeded pairs in the semi-finals'],
