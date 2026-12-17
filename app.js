@@ -207,12 +207,14 @@ AG.bestWinners = bestWinners;
 // A walkover counts as 6-0 6-0 for the winner.
 function groupTable(level, cat, g) {
   const A = AG.APP, key = level + '|' + cat + '|' + g; if (A.groupCache && A.groupCache[key]) return A.groupCache[key];
+  // a pair can come from a source (e.g. Winner PM-11): use the resolved team id
+  const tid1 = m => (m.side1 && m.side1.team && m.side1.team.id) || m.t1id, tid2 = m => (m.side2 && m.side2.team && m.side2.team.id) || m.t2id;
   const ms = A.matches.filter(m => m.level === level && m.category === cat && m.round === g);
   const st = {}, h2h = {};
   const rec = id => st[id] = st[id] || { team: A.teamById[id] || { id, name: id, p1: id, p2: '', named: false, pos: '' }, id, p: 0, w: 0, l: 0, sf: 0, sa: 0, gf: 0, ga: 0, pf: 0, pa: 0 };
-  ms.forEach(m => { if (m.t1id) rec(m.t1id); if (m.t2id) rec(m.t2id); });
-  ms.filter(m => (m.finished || m.drawn) && m.t1id && m.t2id).forEach(m => {
-    const a = rec(m.t1id), b = rec(m.t2id), w1 = m.winnerSide === 1;
+  ms.forEach(m => { if (tid1(m)) rec(tid1(m)); if (tid2(m)) rec(tid2(m)); });
+  ms.filter(m => (m.finished || m.drawn) && tid1(m) && tid2(m)).forEach(m => {
+    const a = rec(tid1(m)), b = rec(tid2(m)), w1 = m.winnerSide === 1;
     let g1 = 0, g2 = 0, p1 = 0, p2 = 0, s1 = 0, s2 = 0;
     // a set counts only when it was finished (6-x with 2 clear, 7-5 or 7-6); a super tie-break counts as a set
     const setDone = (a, b) => (Math.max(a, b) >= 6 && Math.abs(a - b) >= 2) || Math.max(a, b) === 7;
@@ -227,7 +229,7 @@ function groupTable(level, cat, g) {
     a.p++; b.p++; if (!m.drawn) { (w1 ? a : b).w++; (w1 ? b : a).l++; }
     a.sf += s1; a.sa += s2; b.sf += s2; b.sa += s1;
     a.gf += g1; a.ga += g2; b.gf += g2; b.ga += g1; a.pf += p1; a.pa += p2; b.pf += p2; b.pa += p1;
-    if (!m.drawn) h2h[m.t1id + '|' + m.t2id] = h2h[m.t2id + '|' + m.t1id] = w1 ? m.t1id : m.t2id;
+    if (!m.drawn) h2h[tid1(m) + '|' + tid2(m)] = h2h[tid2(m) + '|' + tid1(m)] = w1 ? tid1(m) : tid2(m);
   });
   const k = r => [r.w - r.l, r.sf - r.sa, r.gf - r.ga, r.pf - r.pa];
   const cmp = (x, y) => { const a = k(x), b = k(y); for (let i = 0; i < 4; i++) if (a[i] !== b[i]) return b[i] - a[i]; return 0; };
@@ -433,7 +435,7 @@ function teamState(t) {
       const w = (last.winnerSide === 1 ? last.side1 : last.side2).team === t;
       if (isGroup(last)) {
         const gi = groupTable(t.level, t.category, last.round), at = gi.rows.findIndex(r => r.team === t), q = t.category === 'Men' ? 1 : 2;
-        if (!gi.complete) { txt = `${last.round} · ${gi.rows[at] ? gi.rows[at].p : 0} of ${gi.matches.filter(x => x.t1id === t.id || x.t2id === t.id).length} played`; cls = 'st-alive'; }
+        if (!gi.complete) { txt = `${last.round} · ${gi.rows[at] ? gi.rows[at].p : 0} of ${gi.matches.filter(x => x.side1.team === t || x.side2.team === t).length} played`; cls = 'st-alive'; }
         else if (at < q && !gi.rows[at].open) { txt = `${at === 0 ? '1st' : '2nd'} in ${last.round} · ${t.level === 'Pro' ? 'semi-final qualifier' : 'semi-final'}`; cls = 'st-alive'; }
         else if (gi.rows[at] && gi.rows[at].open) { txt = `${last.round} · level: referee decides (draw or tie-break to 10)`; }
         else { txt = `Out · ${at + 1}${['st', 'nd', 'rd', 'th'][Math.min(at, 3)]} in ${last.round}`; cls = 'st-out'; }
