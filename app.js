@@ -8,16 +8,16 @@ const CONFIG = {
   refreshMs: 30000,
   timeZone: 'Asia/Bangkok',
   start: new Date('2026-12-13T10:00:00+07:00'),
-  end: new Date('2026-12-20T18:30:00+07:00'),
+  end: new Date('2026-12-20T18:45:00+07:00'),
   startLabel: 'Sun 13 Dec 2026, 10:00 (Bangkok)',
 };
 const TABS = { teams: '1_teams', matches: '2_matches', rules: '3_rules' };
 // Non-match programme items shown in the schedule (edit here)
 const PROGRAMME = [
-  { date: '2026-12-19', start: '15:15', end: '16:15', type: 'Show', title: 'Bullpadel Fashion Show' },
-  { date: '2026-12-20', start: '15:40', end: '16:15', type: 'Show', title: 'Bullpadel Fashion Show' },
+  { date: '2026-12-19', start: '16:00', end: '16:45', type: 'Show', title: 'Bullpadel Fashion Show' },
+  { date: '2026-12-20', start: '16:00', end: '16:45', type: 'Show', title: 'Bullpadel Fashion Show' },
   { date: '2026-12-20', start: '18:45', type: 'Ceremony', title: 'Awards Ceremony' },
-  { date: '2026-12-20', start: '20:00', type: 'Party', title: 'After Party at SPECTRUM Bangkok with Henri PFR · Tomorrowland DJ' },
+  { date: '2026-12-20', start: '20:00', end: '01:00', type: 'Party', title: 'After Party with Henri PFR · Tomorrowland DJ @ Spectrum rooftop / Hyatt Regency Bangkok Sukhumvit' },
 ];
 const TAB_KEY = { teams: 'Team ID', matches: 'Match ID', rules: 'Parameter' };
 const LEVELS = ['Amateur', 'Advanced', 'Pro'];
@@ -90,6 +90,8 @@ const hiddenCat = (level, cat) => HIDE_PRO && HIDE_CATS.includes(level + '|' + c
 const pub = ms => ms.filter(m => !hiddenCat(m.level, m.category));
 // Saturday 19 Dec schedule is being reworked (16 Dec): public site hides its times, courts and schedule cards; admin sees all
 const HIDE_DAYS = [];
+// matches kept off the public site (admin still sees them)
+const HIDE_MATCHES = ['PR-3W'];
 const hiddenDay = m => HIDE_PRO && HIDE_DAYS.includes(m.date);
 function proSoon() {
   if (!HIDE_PRO || !HIDE_CATS.length || !(AG.FILTER.level === 'All' || AG.FILTER.level === 'Pro')) return '';
@@ -141,7 +143,7 @@ function buildModel(raw) {
       p1, p2, named, name: named ? [p1, p2].filter(Boolean).join(' / ') : `Pair ${pos}`, status: str(o['Status']), note: str(o['Note']) };
   });
   A.teamById = {}; A.teams.forEach(t => { A.teamById[t.id] = t; });
-  A.matches = rowsToObjects(raw.matches, TAB_KEY.matches).map(o => {
+  A.matches = rowsToObjects(raw.matches, TAB_KEY.matches).filter(o => !(HIDE_PRO && HIDE_MATCHES.includes(str(o['Match ID'])))).map(o => {
     const id = str(o['Match ID']); if (ov[id]) o = Object.assign({}, o, ov[id]);
     const m = { row: o, id, num: str(o['Match #']), level: str(o['Level']), category: str(o['Category']), round: str(o['Round']),
       date: normDate(o['Date']), start: normTime(o['Start']), end: normTime(o['End']), court: str(o['Court']),
