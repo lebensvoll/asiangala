@@ -16,6 +16,8 @@ const TABS = { teams: '1_teams', matches: '2_matches', rules: '3_rules' };
 const PROGRAMME = [
   { date: '2026-12-19', start: '15:15', end: '16:15', type: 'Show', title: 'Bullpadel Fashion Show' },
   { date: '2026-12-20', start: '15:40', end: '16:15', type: 'Show', title: 'Bullpadel Fashion Show' },
+  { date: '2026-12-20', start: '18:45', type: 'Ceremony', title: 'Awards Ceremony' },
+  { date: '2026-12-20', start: '20:00', type: 'Party', title: 'After Party at SPECTRUM Bangkok with Henri PFR · Tomorrowland DJ' },
 ];
 const TAB_KEY = { teams: 'Team ID', matches: 'Match ID', rules: 'Parameter' };
 const LEVELS = ['Amateur', 'Advanced', 'Pro'];
@@ -380,7 +382,7 @@ function renderSchedule() {
     const byT = {}; list.forEach(m => { (byT[m.start] = byT[m.start] || []).push(m); });
     const evs = f ? [] : PROGRAMME.filter(p => p.date === d && !hiddenDay(p));
     evs.forEach(p => { (byT[p.start] = byT[p.start] || []); });
-    const blocks = Object.keys(byT).sort().map(t => !byT[t].length ? evs.filter(p => p.start === t).map(p => `<div class="tl-event ${esc(p.type)}"><span class="ev-time">${esc(p.start)}</span><span class="ev-type">${esc(p.type)}</span><span>${esc(p.title)} &middot; until ${esc(p.end)}</span></div>`).join('') : `<div class="slot-head"><b>${esc(t)}</b>${byT[t].length} match${byT[t].length === 1 ? '' : 'es'} &middot; ${esc(Array.from(new Set(byT[t].map(m => m.level + ' ' + String(ROUND_NAME[m.round] || m.round).replace(/^Group\s+/, '')))).join(', '))}</div><div class="slot-grid">${byT[t].map(m => matchCardHtml(m)).join('')}</div>`).join('');
+    const blocks = Object.keys(byT).sort().map(t => !byT[t].length ? evs.filter(p => p.start === t).map(p => `<div class="tl-event ${esc(p.type)}"><span class="ev-time">${esc(p.start)}</span><span class="ev-type">${esc(p.type)}</span><span>${esc(p.title)}${p.end ? ` &middot; until ${esc(p.end)}` : ''}</span></div>`).join('') : `<div class="slot-head"><b>${esc(t)}</b>${byT[t].length} match${byT[t].length === 1 ? '' : 'es'} &middot; ${esc(Array.from(new Set(byT[t].map(m => m.level + ' ' + String(ROUND_NAME[m.round] || m.round).replace(/^Group\s+/, '')))).join(', '))}</div><div class="slot-grid">${byT[t].map(m => matchCardHtml(m)).join('')}</div>`).join('');
     return `<details class="day-section"${open ? ' open' : ''}><summary class="day-title">${esc(dayLabel(d))}<span class="day-meta">${esc(what)} &middot; from ${esc(list[0].start)} &middot; ${list.length} match${list.length === 1 ? '' : 'es'}${allDone ? ' &middot; done' : ''}</span></summary><div class="tl">${blocks}</div></details>`;
   }).join('') + (f ? '' : proSoon());
 }
