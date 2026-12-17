@@ -478,7 +478,7 @@ const LV_CARDS = [
   { cls: 'lv-adv', name: 'Advanced', when: 'Wed 16 Dec · from 11:00', rows: [
     ['Groups', 'Round robin · 3 matches per pair'],
     ['Semis', 'Men 1A v 1B, 1C v 1D · Women 1A v 2B, 1B v 2A'],
-    ['Match', '2 sets to 6 · golden point at 40-40 · tie-break to 7 at 6-6 · super tie-break to 10 at 1-1'],
+    ['Match', '2 sets to 6 · tie-break to 7 at 6-6 · super tie-break to 10 at 1-1'],
     ['Final', 'Sunday 20 December'],
   ] },
   { cls: 'lv-rank', name: 'Group places', when: 'in this order', rows: [
