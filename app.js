@@ -91,7 +91,9 @@ const HIDE_PRO = typeof location === 'undefined' || !/admin/.test(location.pathn
 const HIDE_CATS = [];
 const hiddenCat = (level, cat) => HIDE_PRO && HIDE_CATS.includes(level + '|' + cat);
 // matches kept in the data (standings, sources) but not listed on the public page
-const SOFT_HIDE = ['PM-11'];
+const SOFT_HIDE = [];
+// public page shows these matches with neutral names (data and standings keep the real pairs)
+const MASK_SIDES = { 'PM-11': ['Team A', 'Team B'] };
 // how an unresolved source is shown (PM-11 is hidden, its winner joins group D as a wildcard)
 const SRC_ALIAS = { 'Winner PM-11': 'Wildcard' };
 const softHidden = m => HIDE_PRO && SOFT_HIDE.includes(m.id);
@@ -166,6 +168,7 @@ function buildModel(raw) {
   A.groupCache = {};
   ROUND_ORDER.forEach(r => A.matches.filter(m => m.round === r).forEach(m => { m.side1 = side(m.t1id, m.src1, m); m.side2 = side(m.t2id, m.src2, m); evaluate(m); }));
   A.matches.filter(m => !m.side1).forEach(m => { m.side1 = side(m.t1id, m.src1, m); m.side2 = side(m.t2id, m.src2, m); evaluate(m); });
+  if (HIDE_PRO) A.matches.forEach(m => { const k = MASK_SIDES[m.id]; if (!k) return; m.side1 = { team: null, label: k[0], manual: false, src: '' }; m.side2 = { team: null, label: k[1], manual: false, src: '' }; });
 }
 function side(id, src, m) {
   const A = AG.APP;
