@@ -254,6 +254,7 @@ body[data-cat="Men"] .brand-sub .red-grad { background-image: linear-gradient(10
 .lv-card { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:14px 16px 12px; display:flex; flex-direction:column; gap:10px; border-top:3px solid var(--gold); }
 .lv-card.lv-am { border-top-color:#b07a45; }
 .lv-card.lv-adv, .lv-card.lv-rank { border-top-color:#c9ced8; }
+.lv-card.lv-pro { border-top-color:#f2c26b; }
 .lv-card.lv-court { border-top-color:var(--accent); }
 .lv-head { display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
 .lv-name { font-weight:800; font-size:16px; color:var(--text-primary); letter-spacing:.02em; }

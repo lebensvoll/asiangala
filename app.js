@@ -33,7 +33,7 @@ const isGroup = m => GROUP_ROUNDS.includes(m.round);
 
 // Scoring per stage (from the ASIAN GALA DRAWS rules)
 function formatOf(m) {
-  if (m.level === 'Amateur') return { sets: 3, games: 6, decider: 'mtb', tb: 10, label: 'Best of 3 · Star Point · super TB to 10 at 1-1' };
+  if (m.level === 'Amateur') return { sets: 3, games: 6, decider: 'mtb', tb: 10, label: 'Best of 3 · super TB to 10 at 1-1' };
   if (m.round === 'F') return { sets: 3, games: 6, decider: 'set', label: 'Best of 3 sets · TB to 7 at 6-6' };
   // Advanced groups + semi-finals: 2 sets, TB to 7 at 6-6, super TB to 10 at 1-1.
   // S3 T1/T2 = total tie-break points won in sets 1-2 (group standings, rule 3).
@@ -473,13 +473,20 @@ const LV_CARDS = [
   { cls: 'lv-am', name: 'Amateur', when: 'Sun 13 Dec · from 12:00', rows: [
     ['Draw', 'Knockout from the quarter-finals'],
     ['Women', '5 quarter-finals → 4 best winners by game difference* → semis #1 v #4, #2 v #3'],
-    ['Match', 'Best of 3 · Star Point at deuce · super tie-break to 10 at 1-1'],
+    ['Match', 'Best of 3 · super tie-break to 10 at 1-1'],
   ], foot: '* games won minus lost; a super tie-break counts as 1 game to nil; then fewer games lost; then a coin toss' },
   { cls: 'lv-adv', name: 'Advanced', when: 'Wed 16 Dec · from 11:00', rows: [
     ['Groups', 'Round robin · 3 matches per pair'],
     ['Semis', 'Men 1A v 1B, 1C v 1D · Women 1A v 2B, 1B v 2A'],
     ['Match', '2 sets to 6 · tie-break to 7 at 6-6 · super tie-break to 10 at 1-1'],
     ['Final', 'Sunday 20 December'],
+  ] },
+  { cls: 'lv-pro', name: 'Pro', when: 'Thu 17 – Sun 20 Dec', rows: [
+    ['Men', '14 pairs · groups A–D on Thu 17 & Fri 18 Dec'],
+    ['Qualifiers', 'Sat 19 Dec 11:00 · 1A v 1D, 1B v 1C'],
+    ['Semis', 'Men: 2 seeded pairs v qualifier winners · Sat 14:00 and 17:00 · Women: 4 pairs straight to the semi-finals · Sat 12:30'],
+    ['Match', 'Groups and qualifiers: 2 sets · tie-break to 7 at 6-6 · super tie-break to 10 at 1-1 · Men semis and all finals: best of 3 sets'],
+    ['Final', 'Sunday 20 December · women 14:30 · men 16:45'],
   ] },
   { cls: 'lv-rank', name: 'Group places', when: 'in this order', rows: [
     ['1', 'Match difference (won − lost)'],
@@ -499,7 +506,7 @@ const LV_CARDS = [
 ];
 function renderFormat() {
   const fmtRows = [
-    ['Amateur · all rounds incl. final', 'Best of 3 sets · Star Point (deciding point at deuce)', 'Sets 1 and 2 to 6', 'Super tie-break to 10 at 1-1 (win by 2)'],
+    ['Amateur · all rounds incl. final', 'Best of 3 sets', 'Sets 1 and 2 to 6', 'Super tie-break to 10 at 1-1 (win by 2)'],
     ['Advanced · groups and semi-finals (Wed 16 Dec)', '2 sets to 6', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1'],
     ['Pro men · groups (Thu 17 & Fri 18 Dec)', '2 sets to 6', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1 · group winners to the semi-final qualifiers'],
     ['Pro men · semi-final qualifiers (Fri 18 Dec)', '2 sets to 6', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1 · winners meet the 2 seeded pairs in the semi-finals'],
@@ -513,7 +520,7 @@ function renderFormat() {
         <tr><th class="team-col">Stage</th><th>Format</th><th>Tie-break</th><th>Decider</th></tr>
         ${fmtRows.map(r => `<tr><td class="team-col">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}
       </table></div>
-      <div class="panel-note" style="margin-top:10px;"><b>Golden point at 40-40</b> in Advanced and Pro matches (Amateur plays Star Point).</div>
+      <div class="panel-note" style="margin-top:10px;"><b>Golden point at 40-40</b> in all matches.</div>
       <div class="panel-note" style="margin-top:6px;font-style:italic;">Formats may change at the discretion of the Tournament Director.</div></div>
     <div class="day-section"><div class="day-title">Tournament at a glance</div>
       <div class="lv-grid">${LV_CARDS.map(c => `<div class="lv-card ${c.cls}"><div class="lv-head"><span class="lv-name">${c.name}</span><span class="lv-when">${c.when}</span></div>
