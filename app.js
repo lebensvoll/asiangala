@@ -283,7 +283,7 @@ function scoreCells(m, k) {
   return out.join('');
 }
 // stopwatch shown on matches ended by the time limit (note starts 'Time limit reached')
-const TIMER_ICON = '<span class="timer-ic" title="Ended on time limit"><svg role="img" aria-label="Ended on time limit" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2.5 2"></path><path d="M9.5 2.5h5"></path><path d="M12 2.5v2.5"></path></svg></span>';
+const TIMER_ICON = '<span class="timer-ic" tabindex="0" data-tip="Time limit"><svg role="img" aria-label="Ended on time limit" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2.5 2"></path><path d="M9.5 2.5h5"></path><path d="M12 2.5v2.5"></path></svg></span>';
 const stageLabel = m => `${m.level} ${m.category} · ${ROUND_NAME[m.round] || m.round}`;
 AG.stageLabel = stageLabel;
 function statusLabel(m) {
@@ -357,7 +357,7 @@ function computeNext() {
 // ---------------------------------------------------------------- tabs
 function renderChampions() {
   const wrap = document.getElementById('championsContent'), cats = CATS.filter(c => AG.FILTER.cat === 'All' || AG.FILTER.cat === c);
-  const levels = LEVELS.slice().reverse().filter(l => !(HIDE_PRO && l === 'Pro') && (AG.FILTER.level === 'All' || AG.FILTER.level === l));
+  const levels = LEVELS.slice().reverse().filter(l => (AG.FILTER.level === 'All' || AG.FILTER.level === l));
   const plate = (tag, s, cls, pending) => s && s.team
     ? `<div class="rank-plate ${cls} clickable" data-team="${esc(s.team.id)}"><span class="rank-tag">${tag}</span><span class="rank-name">${esc(s.team.name)}</span></div>`
     : `<div class="rank-plate ${cls}"><span class="rank-tag">${tag}</span><span class="rank-name pending">${esc(pending)}</span></div>`;

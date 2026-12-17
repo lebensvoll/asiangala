@@ -281,3 +281,7 @@ body[data-cat="Men"] .brand-sub .red-grad { background-image: linear-gradient(10
 .lv-row.row-hl { background: rgba(255,207,107,.13); box-shadow: inset 3px 0 0 #ffcf6b; border-radius: 6px; padding-left: 8px; padding-right: 8px; margin: 2px -8px; }
 .lv-row.row-hl .lv-k, .lv-row.row-hl .lv-v { color: #ffcf6b; font-weight: 700; }
 .timer-ic { display: inline-flex; align-items: center; color: #f2c26b; margin-right: 6px; }
+
+/* 17 Dec: simple tooltip on the stopwatch */
+.timer-ic{position:relative;cursor:help;outline:none}
+.timer-ic:hover::after,.timer-ic:focus::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);right:-4px;white-space:nowrap;background:#140f05;color:#f2c26b;border:1px solid rgba(242,194,107,.5);font:600 12px/1 var(--font-ui,sans-serif);letter-spacing:.04em;padding:6px 9px;border-radius:6px;z-index:20;pointer-events:none}
