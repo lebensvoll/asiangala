@@ -82,18 +82,20 @@ function normDate(d) { d = str(d); if (/^\d{4}-\d{2}-\d{2}/.test(d)) return d.sl
 const courtNo = c => { const m = str(c).match(/(\d+)/); return m ? +m[1] : 0; };
 // Pro Women is hidden on the public site for now (Pro Men opened 16 Dec); admin still sees everything
 const HIDE_PRO = typeof location === 'undefined' || !/admin/.test(location.pathname || '');
-const hiddenCat = (level, cat) => HIDE_PRO && level === 'Pro' && cat === 'Women';
+// 17 Dec: Pro Women public (semi-finals only). Add a category here to hide it again: ['Pro|Women']
+const HIDE_CATS = [];
+const hiddenCat = (level, cat) => HIDE_PRO && HIDE_CATS.includes(level + '|' + cat);
 const pub = ms => ms.filter(m => !hiddenCat(m.level, m.category));
 // Saturday 19 Dec schedule is being reworked (16 Dec): public site hides its times, courts and schedule cards; admin sees all
 const HIDE_DAYS = [];
 const hiddenDay = m => HIDE_PRO && HIDE_DAYS.includes(m.date);
 function proSoon() {
-  if (!HIDE_PRO || !(AG.FILTER.level === 'All' || AG.FILTER.level === 'Pro')) return '';
+  if (!HIDE_PRO || !HIDE_CATS.length || !(AG.FILTER.level === 'All' || AG.FILTER.level === 'Pro')) return '';
   const cats = ['Women'].filter(c => AG.FILTER.cat === 'All' || AG.FILTER.cat === c); if (!cats.length) return '';
   return `<div class="day-section" style="margin-top:18px"><div class="day-title">Pro Women</div>
     <div style="display:grid;gap:8px;margin:10px 0">${cats.map(c => `<div class="draw-cat ${c}" style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border:1px solid var(--border);border-radius:12px;background:var(--${c === 'Men' ? 'men' : 'women'}-bg)"><b style="font-size:16px">Pro ${c}</b><span style="color:var(--gold);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:12px">Upcoming</span></div>`).join('')}</div></div>`;
 }
-if (!HIDE_PRO && typeof document !== 'undefined') {
+if (!HIDE_PRO && (HIDE_CATS.length || HIDE_DAYS.length) && typeof document !== 'undefined') {
   const bar = document.createElement('div');
   bar.style.cssText = 'position:sticky;top:0;z-index:999;background:#f2c26b;color:#1a1206;font-weight:700;text-align:center;padding:10px 14px;font-size:14px;line-height:1.35';
   bar.innerHTML = '⚠ Hidden on the public site: PRO WOMEN (visitors see “Upcoming”) and the SATURDAY 19 DEC schedule (times show as TBA). Your edits to them are saved and appear publicly once unhidden. Ask Claude to unhide when ready.';
