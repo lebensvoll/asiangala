@@ -85,7 +85,7 @@ const HIDE_PRO = typeof location === 'undefined' || !/admin/.test(location.pathn
 const hiddenCat = (level, cat) => HIDE_PRO && level === 'Pro' && cat === 'Women';
 const pub = ms => ms.filter(m => !hiddenCat(m.level, m.category));
 // Saturday 19 Dec schedule is being reworked (16 Dec): public site hides its times, courts and schedule cards; admin sees all
-const HIDE_DAYS = ['2026-12-19'];
+const HIDE_DAYS = [];
 const hiddenDay = m => HIDE_PRO && HIDE_DAYS.includes(m.date);
 function proSoon() {
   if (!HIDE_PRO || !(AG.FILTER.level === 'All' || AG.FILTER.level === 'Pro')) return '';
