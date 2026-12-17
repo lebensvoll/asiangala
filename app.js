@@ -151,7 +151,7 @@ function buildModel(raw) {
     const m = { row: o, id, num: str(o['Match #']), level: str(o['Level']), category: str(o['Category']), round: str(o['Round']),
       date: normDate(o['Date']), start: normTime(o['Start']), end: normTime(o['End']), court: str(o['Court']),
       t1id: str(o['Team 1 ID']), t2id: str(o['Team 2 ID']), src1: str(o['Team 1 Source']), src2: str(o['Team 2 Source']),
-      sets: SCORE_KEYS.map(([a, b]) => ({ a: num(o[a]), b: num(o[b]) })), tb: { a: num(o['TB T1']), b: num(o['TB T2']) },
+      sets: SCORE_KEYS.map(([a, b], i) => ({ a: num(o[a]), b: num(o[b]), ta: num(o[`S${i + 1} TB T1`]), tb: num(o[`S${i + 1} TB T2`]) })), tb: { a: num(o['TB T1']), b: num(o['TB T2']) },
       statusRaw: str(o['Status']), winnerRaw: num(o['Winner']), note: str(o['Note']) };
     m.fmt = formatOf(m); return m;
   });
@@ -219,7 +219,9 @@ function groupTable(level, cat, g) {
     if (m.status === 'Walkover') { g1 = w1 ? 12 : 0; g2 = w1 ? 0 : 12; s1 = w1 ? 2 : 0; s2 = w1 ? 0 : 2; }
     else {
       m.sets.slice(0, 2).forEach(x => { const a = x.a || 0, b = x.b || 0; g1 += a; g2 += b; if (setDone(a, b)) { if (a > b) s1++; else s2++; } });
-      p1 = (m.sets[2].a || 0) + (m.tb.a || 0); p2 = (m.sets[2].b || 0) + (m.tb.b || 0);
+      const per = m.sets.slice(0, 2).some(x => x.ta != null || x.tb != null);
+      p1 = (per ? m.sets.slice(0, 2).reduce((n, x) => n + (x.ta || 0), 0) : (m.sets[2].a || 0)) + (m.tb.a || 0);
+      p2 = (per ? m.sets.slice(0, 2).reduce((n, x) => n + (x.tb || 0), 0) : (m.sets[2].b || 0)) + (m.tb.b || 0);
       if (m.tb.a != null && m.tb.b != null && m.tb.a !== m.tb.b) { if (m.tb.a > m.tb.b) s1++; else s2++; }
     }
     a.p++; b.p++; if (!m.drawn) { (w1 ? a : b).w++; (w1 ? b : a).l++; }
@@ -283,7 +285,7 @@ function sideLines(s) {
 }
 function scoreCells(m, k) {
   const out = [];
-  (m.fmt.tbPts ? m.sets.slice(0, 2) : m.sets).forEach(s => { if (s.a == null && s.b == null) return; const v = k === 1 ? s.a : s.b; out.push(`<span class="sb-set">${v != null ? v : '-'}</span>`); });
+  (m.fmt.tbPts ? m.sets.slice(0, 2) : m.sets).forEach(s => { if (s.a == null && s.b == null) return; const v = k === 1 ? s.a : s.b, t = k === 1 ? s.ta : s.tb; out.push(`<span class="sb-set">${v != null ? v : '-'}${t != null ? `<sup class="sb-tbp">${t}</sup>` : ''}</span>`); });
   if (m.tb.a != null || m.tb.b != null) { const v = k === 1 ? m.tb.a : m.tb.b; out.push(`<span class="sb-set sb-stb"><small>TB</small>${v != null ? v : '-'}</span>`); }
   return out.join('');
 }
