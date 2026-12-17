@@ -500,9 +500,9 @@ const LV_CARDS = [
 function renderFormat() {
   const fmtRows = [
     ['Amateur · all rounds incl. final', 'Best of 3 sets · Star Point (deciding point at deuce)', 'Sets 1 and 2 to 6', 'Super tie-break to 10 at 1-1 (win by 2)'],
-    ['Advanced · groups and semi-finals (Wed 16 Dec)', '2 sets to 6 · golden point at 40-40', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1'],
-    ['Pro men · groups (Thu 17 & Fri 18 Dec)', '2 sets to 6 · golden point at 40-40', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1 · group winners to the semi-final qualifiers'],
-    ['Pro men · semi-final qualifiers (Fri 18 Dec)', '2 sets to 6 · golden point at 40-40', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1 · winners meet the 2 seeded pairs in the semi-finals'],
+    ['Advanced · groups and semi-finals (Wed 16 Dec)', '2 sets to 6', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1'],
+    ['Pro men · groups (Thu 17 & Fri 18 Dec)', '2 sets to 6', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1 · group winners to the semi-final qualifiers'],
+    ['Pro men · semi-final qualifiers (Fri 18 Dec)', '2 sets to 6', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1 · winners meet the 2 seeded pairs in the semi-finals'],
     ['Pro men · Semi-final', 'Best of 3 sets to 6', 'Tie-break to 7 at 6-6', 'Third set'],
     ['Pro women · Semi-final', '2 sets to 6', 'Tie-break to 7 at 6-6', '10-pt match tie-break at 1-1'],
     ['Advanced & Pro finals (Sun 20 Dec)', 'Best of 3 sets to 6', 'Tie-break to 7 at 6-6, every set', 'Third set'],
@@ -513,7 +513,8 @@ function renderFormat() {
         <tr><th class="team-col">Stage</th><th>Format</th><th>Tie-break</th><th>Decider</th></tr>
         ${fmtRows.map(r => `<tr><td class="team-col">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}
       </table></div>
-      <div class="panel-note" style="margin-top:10px;font-style:italic;">Formats may change at the discretion of the Tournament Director.</div></div>
+      <div class="panel-note" style="margin-top:10px;"><b>Golden point at 40-40</b> in Advanced and Pro matches (Amateur plays Star Point).</div>
+      <div class="panel-note" style="margin-top:6px;font-style:italic;">Formats may change at the discretion of the Tournament Director.</div></div>
     <div class="day-section"><div class="day-title">Tournament at a glance</div>
       <div class="lv-grid">${LV_CARDS.map(c => `<div class="lv-card ${c.cls}"><div class="lv-head"><span class="lv-name">${c.name}</span><span class="lv-when">${c.when}</span></div>
         <div class="lv-rows">${c.rows.map(r => `<div class="lv-row ${r[2] || ''}"><span class="lv-k">${r[0]}</span><span class="lv-v">${r[1]}</span></div>`).join('')}</div>${c.foot ? `<div class="lv-foot">${c.foot}</div>` : ''}</div>`).join('')}</div></div>
