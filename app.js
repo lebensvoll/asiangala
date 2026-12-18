@@ -547,11 +547,11 @@ function renderFormat() {
     ['Advanced · groups and semi-finals (Wed 16 Dec)', '2 sets to 6', 'To 7 at 6-6', 'STB to 10 at 1-1', 'past'],
     ['Pro men · groups (Thu 17 & Fri 18 Dec)', '2 sets to 6', 'To 7 at 6-6', 'STB to 10 at 1-1 · group winners to the semi-final qualifiers'],
     ['Pro men · semi-final qualifiers (Fri 18 Dec)', '2 sets to 6', 'To 7 at 6-6', 'STB to 10 at 1-1 · winners meet the 2 seeded pairs in the semi-finals'],
-    ['Pro men · Semi-final', 'Best of 3 sets to 6', 'To 7 at 6-6', 'Third set'],
+    ['Pro men · Semi-final', 'Best of 3 sets', 'To 7 at 6-6', 'Third set'],
     ['Pro women · Semi-final', '2 sets to 6', 'To 7 at 6-6', 'STB to 10 at 1-1'],
     ['Advanced finals · men and women (Sun 20 Dec)', '2 sets to 6', 'To 7 at 6-6', 'STB to 10 at 1-1'],
     ['Pro women · Final (Sun 20 Dec)', '2 sets to 6', 'To 7 at 6-6', 'STB to 10 at 1-1'],
-    ['Pro men · Final (Sun 20 Dec)', 'Best of 3 sets to 6', 'To 7 at 6-6', 'Third set'],
+    ['Pro men · Final (Sun 20 Dec)', 'Best of 3 sets', 'To 7 at 6-6', 'Third set'],
   ];
   document.getElementById('formatContent').innerHTML = `
     <div class="day-section"><div class="day-title">Match formats</div>
