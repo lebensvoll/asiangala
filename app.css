@@ -758,3 +758,10 @@ body.view-mobile .sched-day b, body.view-mobile .sched-day span { font-size: 10p
 /* LIVE line: LIVE, date and clock in one font, one size, caps; date in the clock's gold */
 .data-note.live > b, .data-note.live .live-date, .data-note.live #liveClock { font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
 .data-note.live .live-date { color: var(--lime-text); margin: 0 4px; }
+/* web: LIVE at the right of the tab bar, no box, white/silver text */
+nav.tabs { display: flex; align-items: center; }
+.data-note.in-tabs { margin: 0 0 0 auto !important; padding: 0 2px !important; border: 0 !important; background: none !important; box-shadow: none !important; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.data-note.in-tabs > b, .data-note.in-tabs .live-date, .data-note.in-tabs #liveClock { color: #eef0f3 !important; font-size: 12px !important; }
+.data-note.in-tabs .live-date { color: #c9ccd2 !important; margin: 0 !important; }
+.data-note.in-tabs .dot { background: #e0453b; box-shadow: 0 0 8px rgba(224,69,59,.8); }
+.data-note.in-tabs.complete > b { color: #eef0f3 !important; font-size: 12px; letter-spacing: .08em; }

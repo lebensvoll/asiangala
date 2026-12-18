@@ -605,8 +605,18 @@ function showTab(tab) {
 let userPickedView = false;
 function setView(v) {
   document.body.classList.toggle('view-mobile', v === 'mobile'); document.body.classList.toggle('view-web', v === 'web');
-  document.querySelectorAll('.view-toggle button[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+  document.querySelectorAll('.view-toggle button[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === v));  placeLive();
 }
+// web: the LIVE line sits at the right end of the tab bar; mobile: it stays in its own place above the search
+let liveHome = null;
+function placeLive() {
+  const el = document.getElementById('dataNote'), nav = document.querySelector('nav.tabs'); if (!el || !nav) return;
+  if (!liveHome) { liveHome = document.createComment('dataNote'); el.parentNode.insertBefore(liveHome, el); }
+  const web = !document.body.classList.contains('view-mobile') && window.innerWidth > 640;
+  if (web && el.parentNode !== nav) { nav.appendChild(el); el.classList.add('in-tabs'); }
+  else if (!web && el.parentNode === nav) { liveHome.parentNode.insertBefore(el, liveHome.nextSibling); el.classList.remove('in-tabs'); }
+}
+window.addEventListener('resize', () => placeLive());
 function pills(sel, attr, apply) {
   document.querySelectorAll(sel + ' .pill-btn').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll(sel + ' .pill-btn').forEach(x => x.classList.toggle('active', x === b)); apply(b.dataset[attr]);
@@ -616,6 +626,7 @@ async function refresh() { await loadData(); renderAll(); if (AG.afterRefresh) A
 AG.refresh = refresh; AG.rebuild = () => { buildModel(AG.lastRaw || window.AG_SEED); renderAll(); };
 async function init() {
   await loadData(); renderAll();
+  placeLive();
   ['matchSearch', 'teamSearch'].forEach(id => document.getElementById(id).addEventListener('input', renderAll));
   document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
   document.querySelectorAll('.view-toggle button[data-view]').forEach(b => b.addEventListener('click', () => { userPickedView = true; setView(b.dataset.view); }));
