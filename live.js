@@ -1,7 +1,7 @@
 /* =====================================================================
    ASIAN GALA — "Live score" tab (admin only, test). Big scoreboards for the
    semi-finals and finals, scored by hand.
-   Tap a cell = +1, double tap = −1 (the first tap is undone).
+   Tap a cell = +1, hold it 3 s = −1.
    Points: 0 · 15 · 30 · 40 (golden point) — one more tap wins the game:
    games +1, points reset, serve passes to the other pair.
    At 6-6: tie-break to 7 (win by 2); super tie-break to 10 in the decider
@@ -98,11 +98,12 @@
   }), 250);
 
   // ---------------------------------------------------------- tap / double tap
-  let last = { k: '', t: 0, snap: null };
+  let last = { k: '', t: 0, snap: null }; const HOLDK = { t: null, b: null, skip: false };
   function tap(id, k, inc, dec) {
     const m = AG.APP.matchById[id], s = st(id), now = Date.now();
-    if (last.k === id + k && now - last.t < 330 && last.snap) {
-      Object.assign(s, last.snap); dec(m, s); last = { k: '', t: 0, snap: null };
+    if (HOLDK.skip) { HOLDK.skip = false; return; }       // the click that ends a 3 s hold does nothing
+    if (dec === 'hold') {                                 // hold 3 s on a point / game tile = −1
+      s.hist.push(clone(s)); inc(m, s); if (s.brk && (s.brk.k === 'change' || s.brk.k === 'set') && s.brk.st > now - 5000) s.brk = null; save(); draw(id); return;
     } else {
       s.hist.push(clone(s)); if (s.hist.length > 200) s.hist.shift();
       last = { k: id + k, t: now, snap: clone(s) };
@@ -194,7 +195,7 @@
       .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start) || a.court.localeCompare(b.court));
     if (!list.length) { wrap.innerHTML = '<p class="panel-note">No semi-finals or finals for this filter.</p>'; return; }
     const days = [...new Set(list.map(m => m.date))];
-    wrap.innerHTML = `<p class="panel-note ls-help">Test · saved on this device only. <b>Tap</b> = +1 · <b>double tap</b> = −1. Hold ↶ 3 s to undo, hold ⟳ 5 s to reset a match, hold ✚ / 🔧 3 s for a medical time-out / technical break (5 min). Changeover (90 s, after every odd game: 1-0, 2-1, 3-2 …) and set break (3 min) start by themselves 5 s after the score. Hold the break bubble 3 s to close it. Tap PTS to score a point (40 + point = game, serve passes). At 6-6 a tie-break window opens on the right; at one set all, the super tie-break window. Tap a set to fix games. Tap left of the names to change the server. Tap a scoreboard to bring it to the front.</p>` +
+    wrap.innerHTML = `<p class="panel-note ls-help">Test · saved on this device only. <b>Tap</b> = +1 · <b>hold a tile 3 s</b> = −1. Hold ↶ 3 s to undo, hold ⟳ 5 s to reset a match, hold ✚ / 🔧 3 s for a medical time-out / technical break (5 min). Changeover (90 s, after every odd game: 1-0, 2-1, 3-2 …) and set break (3 min) start by themselves 5 s after the score. Hold the break bubble 3 s to close it. Tap PTS to score a point (40 + point = game, serve passes). At 6-6 a tie-break window opens on the right; at one set all, the super tie-break window. Tap a set to fix games. Tap left of the names to change the server. Tap a scoreboard to bring it to the front.</p>` +
       days.map(d => `<h2 class="ls-day">${esc(U.dayLabel ? U.dayLabel(d) : d)}</h2><div class="ls-grid">${list.filter(m => m.date === d).map(card).join('')}</div>`).join('');
     if (FOCUS) { const fresh = document.querySelector('#liveScoreList #ls-' + CSS.escape(FOCUS.id)), st_ = document.querySelector('#lsFocus .lsf-stage');
       if (fresh && st_) { const ph = document.createElement('div'); ph.className = 'ls-ph'; ph.style.height = fresh.offsetHeight + 'px'; fresh.replaceWith(ph); FOCUS.ph = ph; st_.innerHTML = ''; st_.appendChild(fresh); } }
@@ -210,6 +211,24 @@
       if (k[0] === 'g') { const i = +k[1], side = +k[2]; tap(id, k, (m, s) => game(m, s, i, side, 1), (m, s) => game(m, s, i, side, -1)); return; }
     }
   });
+  // ---------------------------------------------------------- hold a point / game tile 3 s = −1
+  document.addEventListener('pointerdown', e => {
+    const b = e.target.closest('[data-ls]'); if (!b) return; const k = b.dataset.k, id = b.dataset.ls;
+    HOLDK.skip = false;
+    if (k[0] !== 'p' && k[0] !== 'g') return;
+    b.style.setProperty('--hold', '3000ms'); b.classList.add('holding'); HOLDK.b = b;
+    HOLDK.t = setTimeout(() => {
+      HOLDK.t = null; b.classList.remove('holding'); HOLDK.skip = false;
+      if (k[0] === 'p') { const side = +k[1]; tap(id, k, (m, s) => unpoint(m, s, side), 'hold'); }
+      else { const i = +k[1], side = +k[2]; tap(id, k, (m, s) => game(m, s, i, side, -1), 'hold'); }
+      HOLDK.skip = true;   // swallow the click that ends this hold; cleared on the next press
+    }, 3000);
+  });
+  const stopK = () => { if (HOLDK.t) { clearTimeout(HOLDK.t); HOLDK.t = null; } if (HOLDK.b) { HOLDK.b.classList.remove('holding'); HOLDK.b = null; } };
+  ['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, stopK, true));
+  document.addEventListener('pointerleave', e => { if (HOLDK.b && e.target === HOLDK.b) stopK(); }, true);
+  document.addEventListener('contextmenu', e => { if (e.target.closest('[data-ls]')) e.preventDefault(); });
+
   // ---------------------------------------------------------- hold to confirm: Undo 3 s, Reset 5 s
   let HB = null;
   document.addEventListener('pointerdown', e => {

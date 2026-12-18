@@ -591,3 +591,17 @@ body.view-mobile .ls-brk { padding: 4px 10px; gap: 6px; } body.view-mobile .ls-b
 .ls-ico.ls-md.holding .ls-ring circle { stroke: #ff9b90; } .ls-ico.ls-tc.holding .ls-ring circle { stroke: #cfe0ff; }
 .ls-timer { padding-left: 0; padding-right: 0; justify-content: space-between; }
 .ls-srv { margin-left: 10px; } body.view-mobile .ls-srv { margin-left: 4px; } @media (max-width: 640px) { .ls-srv { margin-left: 4px; } }
+/* hold a tile 3 s = −1: a thin bar fills along the bottom */
+.ls-pts, .ls-set, .ls-tbv { position: relative; overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.ls-pts::after, .ls-set::after, .ls-tbv::after { content: ''; position: absolute; left: 0; bottom: 0; height: 4px; width: 0; background: #e0453b; box-shadow: 0 0 8px rgba(224,69,59,.8); }
+.ls-pts.holding::after, .ls-set.holding::after, .ls-tbv.holding::after { width: 100%; transition: width var(--hold, 3s) linear; }
+/* icons: no circle outline at rest; the hold ring still draws around them */
+.ls-ico { border: 0 !important; background: none !important; box-shadow: none !important; }
+.ls-ico:hover { background: none !important; box-shadow: none !important; }
+/* break: no bubble, just the name and the countdown */
+.ls-brk, .ls-brk.up { background: none !important; border: 0 !important; box-shadow: none !important; padding: 4px 6px; }
+.ls-brk.up { animation: ls-timeup-t 2.4s ease-in-out infinite; }
+@keyframes ls-timeup-t { 0%,100% { filter: drop-shadow(0 0 2px rgba(242,194,107,.25)); } 50% { filter: drop-shadow(0 0 12px rgba(242,194,107,.85)); } }
+/* more room between the Bullpadel serve logo and the names */
+.ls-srv { margin-right: 16px; } body.view-mobile .ls-srv { margin-right: 6px; } @media (max-width: 640px) { .ls-srv { margin-right: 6px; } }
+.ls-srv { margin-right: 0; } .ls-names { padding-left: 18px; } body.view-mobile .ls-names { padding-left: 6px; } @media (max-width: 640px) { .ls-names { padding-left: 6px; } }
