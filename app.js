@@ -537,7 +537,6 @@ const LV_CARDS = [
     ['Warm-up', '5 minutes'],
     ['Late', 'Not on court 10 min after start → walkover 6-0, 6-0'],
     ['Time', 'Players may not end a match early because of time. To stop a match for time, go to the referee desk and get approval first.', 'row-hl'],
-    ['Courts', '5 shared courts · at least one round of rest between matches'],
     ['Knockout', 'Single elimination · no consolation'],
   ] },
 ];

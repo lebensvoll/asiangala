@@ -813,3 +813,4 @@ body.view-mobile .topbar-controls .view-toggle button { width: 34px; height: 22p
 /* footer order: credits → partner logos → LIVE */
 .foot-partners { margin: 14px 0 6px !important; }
 .foot-live { margin: 8px 0 28px !important; }
+body.view-mobile .lv-grid { grid-template-columns: 1fr; }
