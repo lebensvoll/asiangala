@@ -11,7 +11,7 @@
 (function () {
   const AG = window.AG, U = AG.util, esc = U.esc;
   const KEY = 'ag-live-score';
-  const ROUNDS = ['SF', '3P', 'F'];
+  const ROUNDS = ['SQ', 'SF', 'F'];   // Pro men SF qualifiers, semi-finals, finals
   const PTS = ['0', '15', '30', '40'];
   let ALL = {}; try { ALL = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ALL)); } catch (e) {} };
@@ -99,20 +99,84 @@
     const left = brkLeft(s.brk), v = clock(Math.ceil(left / 1000) * 1000), b = el.querySelector('b'); if (b.textContent !== v) b.textContent = v; el.classList.toggle('up', !left);
   }), 100);
 
+  // ---------------------------------------------------------- referees + Google Sheet link (games, sets, tie-breaks only)
+  const MARK = /\s*\[LIVE:\s*([^\]]+)\]/;
+  const ADM = () => AG.admin || null;
+  const myRole = () => (ADM() ? ADM().role() : '');
+  const ctrlOf = m => { const r = MARK.exec(U.str(m.row && m.row['Note'])); return r ? r[1].trim() : ''; };
+  const n0 = v => { const x = U.num(v); return x == null ? 0 : x; };
+  function fromSheet(m) {
+    const R = m.row || {}, s = blank(); s.srv = 0;
+    for (let k = 0; k < 3; k++) {
+      s.g[k] = [n0(R[`S${k + 1} T1`]), n0(R[`S${k + 1} T2`])];
+      if (U.num(R[`S${k + 1} TB T1`]) != null || U.num(R[`S${k + 1} TB T2`]) != null) s.tb[k] = [n0(R[`S${k + 1} TB T1`]), n0(R[`S${k + 1} TB T2`])];
+    }
+    if (isStb(m, 2)) s.g[2] = [n0(R['TB T1']), n0(R['TB T2'])];
+    return s;
+  }
+  const anyScore = s => s.g.some(x => x[0] + x[1] > 0) || s.p[0] + s.p[1] > 0;
+  function fieldsOf(m, s) {
+    const f = {}, done = over(m, s), sw = setsWon(m, s);
+    for (let k = 0; k < 3; k++) {
+      const stb = isStb(m, k), on = !stb && s.g[k][0] + s.g[k][1] > 0;
+      f[`S${k + 1} T1`] = on ? String(s.g[k][0]) : ''; f[`S${k + 1} T2`] = on ? String(s.g[k][1]) : '';
+      const t = !stb && s.tb && s.tb[k] && setDone(m, s, k) ? s.tb[k] : null;
+      f[`S${k + 1} TB T1`] = t ? String(t[0]) : ''; f[`S${k + 1} TB T2`] = t ? String(t[1]) : '';
+    }
+    const st2 = isStb(m, 2) && s.g[2][0] + s.g[2][1] > 0;
+    f['TB T1'] = st2 ? String(s.g[2][0]) : ''; f['TB T2'] = st2 ? String(s.g[2][1]) : '';
+    f.Status = done ? 'Completed' : anyScore(s) ? 'In Progress' : 'Scheduled';
+    f.Winner = done ? String(sw[0] > sw[1] ? 1 : 2) : '';
+    return f;
+  }
+  function sheetFields(m) { const f = fieldsOf(m, fromSheet(m)); ['Status', 'Winner'].forEach(k => { f[k] = U.str(m.row[k]); }); return f; }
+  function claim(m, force) {
+    const role = myRole(); if (!role || !ADM()) return;
+    const s = st(m.id), sh = fromSheet(m);
+    if (force || (!anyScore(s) && anyScore(sh))) { const keep = { tm: s.tm, brk: s.brk }; Object.assign(s, sh, { srv: 1, hist: [] }, keep); }
+    s.pushed = sheetFields(m); save();
+    const base = U.str(m.row['Note']).replace(MARK, '').trim();
+    ADM().queue(m.id, { Note: (base ? base + ' ' : '') + `[LIVE: ${role}]` });
+  }
+  function canEdit(id) {
+    const m = AG.APP.matchById[id]; if (!m) return false;
+    const role = myRole();
+    if (!role) { ADM() && ADM().toast('Enter your name / device in Settings first', true); return false; }
+    const c = ctrlOf(m);
+    if (!c) { claim(m); return true; }
+    if (c === role) return true;
+    ADM() && ADM().toast(`${c} is scoring this match · hold “Take control” 3 s`, true);
+    return false;
+  }
+  function push(id) {
+    const m = AG.APP.matchById[id], s = ALL[id]; if (!m || !s || !ADM() || ctrlOf(m) !== myRole()) return;
+    const f = fieldsOf(m, s), was = s.pushed || {}, d = {};
+    Object.keys(f).forEach(k => { if (String(f[k]) !== String(was[k] == null ? '' : was[k])) d[k] = f[k]; });
+    if (!Object.keys(d).length) return;
+    s.pushed = f; save(); ADM().queue(id, d);
+  }
+  function viewState(m) {
+    const c = ctrlOf(m), role = myRole();
+    if (c && c !== role) return fromSheet(m);                       // someone else scores: show the sheet
+    const s = st(m.id);
+    if (c === role && !anyScore(s) && anyScore(fromSheet(m))) { const keep = { tm: s.tm, brk: s.brk }; Object.assign(s, fromSheet(m), { srv: 1, hist: [] }, keep); s.pushed = sheetFields(m); save(); }
+    return s;
+  }
+
   // ---------------------------------------------------------- tap / double tap
   let last = { k: '', t: 0, snap: null }; const HOLDK = { t: null, b: null, skip: false };
   function tap(id, k, inc, dec) {
     const m = AG.APP.matchById[id], s = st(id), now = Date.now();
     if (HOLDK.skip) { HOLDK.skip = false; return; }       // the click that ends a 3 s hold does nothing
     if (dec === 'hold') {                                 // hold 3 s on a point / game tile = −1
-      s.hist.push(clone(s)); inc(m, s); if (s.brk && (s.brk.k === 'change' || s.brk.k === 'set') && s.brk.st > now - 5000) s.brk = null; save(); draw(id); return;
+      s.hist.push(clone(s)); inc(m, s); if (s.brk && (s.brk.k === 'change' || s.brk.k === 'set') && s.brk.st > now - 5000) s.brk = null; save(); push(id); draw(id); return;
     } else {
       s.hist.push(clone(s)); if (s.hist.length > 200) s.hist.shift();
       last = { k: id + k, t: now, snap: clone(s) };
       const b4 = { sw: setsWon(m, s)[0] + setsWon(m, s)[1], i: cur(m, s) }; b4.gt = s.g[b4.i][0] + s.g[b4.i][1];
       inc(m, s); autoBrk(m, s, b4, now);
     }
-    save(); draw(id);
+    save(); push(id); draw(id);
   }
 
   // ---------------------------------------------------------- render
@@ -133,7 +197,8 @@
     return `--ang:${ang}deg;animation:ls-sh${path} ${dur}s ease-in-out ${-((Date.now() / 1000) % (dur * 2)).toFixed(2)}s infinite alternate`;
   }
   function card(m) {
-    const s = st(m.id), i = cur(m, s), done = over(m, s), sw = setsWon(m, s);
+    const s = viewState(m), i = cur(m, s), done = over(m, s), sw = setsWon(m, s);
+    const ctrl = ctrlOf(m), role = myRole(), mine = !!ctrl && ctrl === role, locked = !!ctrl && !mine;
     const win = done ? (sw[0] > sw[1] ? 0 : 1) : -1;
     const stbOn = isStb(m, 2) && ((!done && i === 2) || s.g[2][0] + s.g[2][1] > 0);
     const tbOn = !done && inTb(m, s, i);
@@ -160,14 +225,14 @@
     const tbWin = win3 ? `<div class="ls-tbwin${stbOn ? ' stb' : ''}"><i class="ls-tbl">${stbOn ? 'Super TB' : 'Tie-break'}</i>${[0, 1].map(sd => `<button type="button" class="ls-tbv" data-ls="${m.id}" data-k="p${sd}" aria-label="Tie-break point">${tbVal(sd)}</button>`).join('')}</div>` : '';
     const round = AG.ROUND_NAME[m.round] || m.round;
     const f = fmt(m);
-    return `<article class="ls-card ${esc(m.category)} rnd-${esc(m.round)} lv-${esc(m.level)}" id="ls-${esc(m.id)}">
+    return `<article class="ls-card ${esc(m.category)} rnd-${esc(m.round)} lv-${esc(m.level)}${locked ? ' locked' : ''}" id="ls-${esc(m.id)}">
       <header class="ls-head"><span class="ls-tl"><img class="ls-logo" src="logo.png" alt="Asian Gala"><span class="ls-title lvl-${esc(m.level)}" style="${shine(m.id)}">${esc(m.level)} ${esc(m.category)} · ${esc(round)}</span></span>${(() => { const ps = pointState(m, s); return ps ? `<span class="ls-mp ${ps}">${ps === 'match' ? 'Match point' : 'Set point'}</span>` : ''; })()}${brkHtml(m.id, s)}<button type="button" class="ls-timer" data-lst="${esc(m.id)}" data-run="${s.tm ? 1 : 0}" title="Tap to start · hold 4 s to reset"><img class="ls-st" src="sterling_white.png" alt="Sterling"><b>${tval(s)}</b><span class="ls-hold"></span></button></header>
       <div class="ls-board${win3 ? ' has-tb' : ''}">
         <div class="ls-main">
           ${row(0)}${row(1)}
         </div>${tbWin}
       </div>
-      <footer class="ls-foot"><span class="ls-fmt">${done ? '<b>Match finished</b>' : ''}</span>
+      <footer class="ls-foot"><span class="ls-fmt"><span class="ls-ref${mine ? ' mine' : ctrl ? ' other' : ''}">${ctrl ? esc(ctrl) + (mine ? ' · you' : '') : 'No referee yet'}</span>${locked ? `<button type="button" class="ls-take" data-ltk="${esc(m.id)}" title="Hold 3 s">Take control<span class="ls-hold"></span></button>` : ''}${ADM() ? `<button type="button" class="ls-form" data-lform="${esc(m.id)}">Score form</button>` : ''}${done ? ' <b>Match finished</b>' : ''}</span>
         <span class="ls-tools"><button type="button" class="ls-ico" data-lsu="${m.id}" title="Hold 3 s to undo" aria-label="Undo (hold 3 seconds)"><svg class="ls-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 7H4V2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.6 7A8 8 0 1 1 4 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button type="button" class="ls-ico ls-md" data-lsk="medical" data-lid="${m.id}" title="Hold 3 s: medical time-out (5 min)" aria-label="Medical time-out (hold 3 seconds)"><svg class="ls-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></button><button type="button" class="ls-ico ls-tc" data-lsk="technical" data-lid="${m.id}" title="Hold 3 s: technical break (5 min)" aria-label="Technical break (hold 3 seconds)"><svg class="ls-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L4 16.7 7.3 20l5.3-5.3a4 4 0 0 0 5.1-5.4l-2.5 2.5-2.4-.6-.6-2.4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></button><button type="button" class="ls-ico" data-lsr="${m.id}" title="Hold 5 s to reset the match" aria-label="Reset match (hold 5 seconds)"><svg class="ls-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></button></span></footer>
     </article>`;
   }
@@ -193,14 +258,15 @@
     const wrap = document.getElementById('liveScoreList'); if (!wrap) return;
     const F = AG.FILTER;
     const today = U.bkkDate ? U.bkkDate(new Date()) : new Date().toISOString().slice(0, 10);
-    const list = AG.APP.matches.filter(m => ROUNDS.includes(m.round) && m.date > today && (F.level === 'All' || m.level === F.level) && (F.cat === 'All' || m.category === F.cat))
+    const list = AG.APP.matches.filter(m => ROUNDS.includes(m.round) && m.date >= today && (F.level === 'All' || m.level === F.level) && (F.cat === 'All' || m.category === F.cat))
       .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start) || a.court.localeCompare(b.court));
     if (!list.length) { wrap.innerHTML = '<p class="panel-note">No semi-finals or finals for this filter.</p>'; return; }
     const days = [...new Set(list.map(m => m.date))];
-    wrap.innerHTML = `<p class="panel-note ls-help">Test · saved on this device only. <b>Tap</b> = +1 · <b>hold a tile 3 s</b> = −1. Hold ↶ 3 s to undo, hold ⟳ 5 s to reset a match, hold ✚ / 🔧 3 s for a medical time-out / technical break (5 min). Changeover (90 s after every odd game; 30 s at 1-0 in the 2nd and 3rd set) and set break (3 min) start by themselves 5 s after the score. Hold the break bubble 3 s to close it. Tap PTS to score a point (40 + point = game, serve passes). At 6-6 a tie-break window opens on the right; at one set all, the super tie-break window. Tap a set to fix games. Tap left of the names to change the server. Tap a scoreboard to bring it to the front.</p>` +
+    wrap.innerHTML = `<p class="panel-note ls-help">Test · saved on this device only. Referee = Main referee (organiser) or “Referee” + the first letter of the device name in Settings. The first point you enter makes you the referee of that match; others see it read-only and can hold “Take control” 3 s. Games, sets and tie-breaks go to the sheet (public site); points and timers stay on this device. <b>Tap</b> = +1 · <b>hold a tile 3 s</b> = −1. Hold ↶ 3 s to undo, hold ⟳ 5 s to reset a match, hold ✚ / 🔧 3 s for a medical time-out / technical break (5 min). Changeover (90 s after every odd game; 30 s at 1-0 in the 2nd and 3rd set) and set break (3 min) start by themselves 5 s after the score. Hold the break bubble 3 s to close it. Tap PTS to score a point (40 + point = game, serve passes). At 6-6 a tie-break window opens on the right; at one set all, the super tie-break window. Tap a set to fix games. Tap left of the names to change the server. Tap a scoreboard to bring it to the front.</p>` +
       days.map(d => `<h2 class="ls-day">${esc(U.dayLabel ? U.dayLabel(d) : d)}</h2><div class="ls-grid">${list.filter(m => m.date === d).map(card).join('')}</div>`).join('');
     if (FOCUS) { const fresh = document.querySelector('#liveScoreList #ls-' + CSS.escape(FOCUS.id)), st_ = document.querySelector('#lsFocus .lsf-stage');
-      if (fresh && st_) { const ph = document.createElement('div'); ph.className = 'ls-ph'; ph.style.height = fresh.offsetHeight + 'px'; fresh.replaceWith(ph); FOCUS.ph = ph; st_.innerHTML = ''; st_.appendChild(fresh); } }
+      if (fresh && st_) { const ph = document.createElement('div'); ph.className = 'ls-ph'; ph.style.height = fresh.offsetHeight + 'px'; fresh.replaceWith(ph); FOCUS.ph = ph; st_.innerHTML = ''; st_.appendChild(fresh); }
+      else if (st_ && AG.APP.matchById[FOCUS.id]) st_.innerHTML = card(AG.APP.matchById[FOCUS.id]); }
     requestAnimationFrame(align);
   }
 
@@ -208,6 +274,7 @@
     const b = e.target.closest('[data-ls]');
     if (b) {
       const id = b.dataset.ls, k = b.dataset.k;
+      if (!canEdit(id)) return;
       if (k.startsWith('srv')) { const s = st(id); s.hist.push(clone(s)); s.srv = +k[3] + 1; save(); draw(id); return; }
       if (k[0] === 'p') { const side = +k[1]; tap(id, k, (m, s) => point(m, s, side), (m, s) => unpoint(m, s, side)); return; }
       if (k[0] === 'g') { const i = +k[1], side = +k[2]; tap(id, k, (m, s) => game(m, s, i, side, 1), (m, s) => game(m, s, i, side, -1)); return; }
@@ -218,6 +285,7 @@
     const b = e.target.closest('[data-ls]'); if (!b) return; const k = b.dataset.k, id = b.dataset.ls;
     HOLDK.skip = false;
     if (k[0] !== 'p' && k[0] !== 'g') return;
+    if (ctrlOf(AG.APP.matchById[id] || {}) && ctrlOf(AG.APP.matchById[id]) !== myRole()) return;
     b.style.setProperty('--hold', '3000ms'); b.classList.add('holding'); HOLDK.b = b;
     HOLDK.t = setTimeout(() => {
       HOLDK.t = null; b.classList.remove('holding'); HOLDK.skip = false;
@@ -234,15 +302,18 @@
   // ---------------------------------------------------------- hold to confirm: Undo 3 s, Reset 5 s
   let HB = null;
   document.addEventListener('pointerdown', e => {
-    const b = e.target.closest('[data-lsu], [data-lsr], [data-lsk], [data-lsx]'); if (!b) return;
-    const isR = 'lsr' in b.dataset, ms = isR ? 5000 : 3000, id = b.dataset.lsr || b.dataset.lsu || b.dataset.lid || b.dataset.lsx;
+    const b = e.target.closest('[data-lsu], [data-lsr], [data-lsk], [data-lsx], [data-ltk]'); if (!b) return;
+    const isR = 'lsr' in b.dataset, ms = isR ? 5000 : 3000, id = b.dataset.lsr || b.dataset.lsu || b.dataset.lid || b.dataset.lsx || b.dataset.ltk;
+    if ('ltk' in b.dataset) { if (!myRole()) { ADM() && ADM().toast('Enter your name / device in Settings first', true); return; } }
+    else if (!canEdit(id)) return;
     b.style.setProperty('--hold', ms + 'ms'); b.classList.add('holding');
     HB = { b, t: setTimeout(() => {
       HB = null; b.classList.remove('holding');
+      if ('ltk' in b.dataset) { const m = AG.APP.matchById[id]; if (m) { claim(m, true); ADM() && ADM().toast('You are scoring this match now'); } draw(id); return; }
       if ('lsx' in b.dataset) { const s = st(id); s.hist.push(clone(s)); s.brk = null; }
       else if ('lsk' in b.dataset) { const s = st(id), k = b.dataset.lsk; s.hist.push(clone(s)); s.brk = { k, st: snap(s, Date.now()), d: BRK[k][1] }; }
       else if (isR) { ALL[id] = blank(); } else { const s = st(id), p = s.hist.pop(); if (p) Object.assign(s, p); }
-      save(); draw(id);
+      save(); push(id); draw(id);
     }, ms) };
   });
   const stopHB = () => { if (HB) { clearTimeout(HB.t); HB.b.classList.remove('holding'); HB = null; } };
@@ -297,6 +368,32 @@
 
   // no double-tap zoom on the scoreboard
   document.addEventListener('dblclick', e => { if (e.target.closest('.ls-card')) e.preventDefault(); });
+
+  // admin: tapping a SQ / SF / F card in Schedule or Draw opens its scoreboard; other matches keep the score form
+  function openLive(id) {
+    const m = AG.APP.matchById[id]; if (!m) return;
+    if (FOCUS) closeFocus();
+    let el = document.getElementById('ls-' + id);
+    if (!el) { let h = document.getElementById('lsHold'); if (!h) { h = document.createElement('div'); h.id = 'lsHold'; h.style.display = 'none'; document.body.appendChild(h); } h.insertAdjacentHTML('beforeend', card(m)); }
+    setTimeout(() => { openFocus(id); align(); }, FOCUS ? 400 : 0);
+  }
+  // the score form (Schedule / Draw) gets a second mode below it: point-by-point scoreboard
+  AG.livePreview = (m, body) => {
+    if (!ROUNDS.includes(m.round)) return;
+    const sec = document.createElement('div'); sec.className = 'mdx-live';
+    sec.innerHTML = `<div class="mdx-live-head"><span>Point by point</span><button type="button" class="adm-btn primary" data-lopen="${esc(m.id)}">Open scoreboard</button></div>
+      <div class="mdx-live-prev" data-lopen="${esc(m.id)}" title="Open the scoreboard">${card(m).replace('id="ls-', 'data-prev="')}</div>`;
+    body.querySelector('.mdx').appendChild(sec);
+  };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-lopen]'); if (!b) return;
+    AG.closePanel && AG.closePanel('matchDrawer'); setTimeout(() => openLive(b.dataset.lopen), 300);
+  });
+  document.addEventListener('click', e => {
+    const f = e.target.closest('[data-lform]'); if (!f) return;
+    const m = AG.APP.matchById[f.dataset.lform]; if (!m || !ADM()) return;
+    closeFocus(); setTimeout(() => ADM().openForm(m), 400);
+  });
 
   const prevRefresh = AG.afterRefresh, prevInit = AG.afterInit;
   AG.afterRefresh = () => { if (prevRefresh) prevRefresh(); render(); };

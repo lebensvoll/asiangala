@@ -14,7 +14,10 @@
 
   // Apps Script web app of the main tournament sheet (paste after deployment; not secret).
   const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyCQop-Uvc31ycgjwqqUSkyteSRxqX99kZ3rFH7ulQZv1gd52YNqSwhv8lfHWwn6GUryA/exec';
-  let S = Object.assign({ key: '', device: '', autoCsv: false }, lsGet(LS.settings, {}));
+  let S = Object.assign({ key: '', device: '', autoCsv: false, ref: '' }, lsGet(LS.settings, {}));
+  if (!S.ref && /oleg/i.test(S.device || '')) S.ref = 'Main referee';   // the organiser's devices
+  // referee label: Main referee, or "Referee" + first letter of the device name
+  const refName = () => S.ref === 'Main referee' ? 'Main referee' : (S.device ? 'Referee ' + S.device.trim()[0].toUpperCase() : '');
   S.scriptUrl = DEFAULT_SCRIPT_URL;
   let edits = lsGet(LS.edits, {});
   let log = lsGet(LS.log, []);
@@ -51,7 +54,7 @@
   function renderBar() {
     const el = document.getElementById('admBar'); if (!el) return; const p = pending().length;
     const dot = p ? 'warn' : conn.state;
-    el.innerHTML = `<b>ADMIN</b><span class="adm-state"><span class="adm-dot ${dot}"></span>${esc((p ? p + ' unsynced · ' : '') + (S.key || !DEFAULT_SCRIPT_URL ? conn.msg : 'Enter the password in Settings'))}</span>${S.device ? `<span>· ${esc(S.device)}</span>` : ''}<span class="spacer"></span>
+    el.innerHTML = `<b>ADMIN</b><span class="adm-state"><span class="adm-dot ${dot}"></span>${esc((p ? p + ' unsynced · ' : '') + (S.key || !DEFAULT_SCRIPT_URL ? conn.msg : 'Enter the password in Settings'))}</span>${S.device ? `<span>· ${esc(S.device)}</span>` : ''}${refName() ? `<span class="adm-ref">· ${esc(refName())}</span>` : ''}<span class="spacer"></span>
       <button class="adm-btn" type="button" id="admNames">Players</button><button class="adm-btn" type="button" id="admLogs">Logs</button><button class="adm-btn" type="button" id="admSync">Sync now</button><button class="adm-btn" type="button" id="admSet">Settings &amp; backup</button>`;
     el.querySelector('#admSync').onclick = () => flush(true);
     el.querySelector('#admSet').onclick = openSettings;
@@ -68,7 +71,7 @@
     if (syncing) return; const ids = pending();
     if (!ids.length) { if (manual) { toast('Nothing to sync · refreshing'); AG.refresh(); } renderBar(); return; }
     if (!online()) { if (manual) toast(S.scriptUrl ? 'Enter the password in Settings' : 'No script link yet: saved on this device', true); renderBar(); return; }
-    syncing = true; setConn('warn', 'Syncing ' + ids.length + '…'); let ok = 0;
+    syncing = true; setConn('warn', 'Syncing ' + ids.length + '…'); let ok = 0, liveDone = false;
     const nids = pendingNames();
     if (nids.length) {
       try { await post({ action: 'teams', key: S.key, teams: nids.map(id => Object.assign({ id }, names[id].fields)), source: S.device || 'admin.html' });
@@ -77,11 +80,29 @@
     }
     for (const id of ids.filter(i => !names[i])) {
       try { await post({ action: 'update', key: S.key, matchId: id, fields: edits[id].fields, source: S.device || 'admin.html' });
-        edits[id].synced = true; edits[id].syncedAt = Date.now(); ok++; saveEdits();
+        edits[id].synced = true; edits[id].syncedAt = Date.now(); ok++;
+        if (edits[id].live) { delete edits[id]; liveDone = true; }   // live-score writes: the sheet is the truth again once they are in
+        saveEdits();
       } catch (e) { syncing = false; setConn('err', String(e.message || e)); AG.rebuild(); if (manual) toast('Not synced: ' + (e.message || e), true); return; }
     }
-    syncing = false; setConn('ok', 'Synced ' + ok + ' · Live'); if (manual) toast('Synced ' + ok); AG.rebuild();
+    syncing = false; setConn('ok', 'Synced ' + ok + ' · Live'); if (manual) toast('Synced ' + ok);
+    if (pending().length) { AG.rebuild(); setTimeout(flush, 300); } else if (liveDone) AG.refresh(); else AG.rebuild();
   }
+  // ------------------------------------------------------------ used by live.js (Live score → sheet)
+  AG.admin = {
+    role: refName,
+    device: () => S.device || '',
+    toast,
+    openForm: m => openEditor(m),
+    queue(id, fields) {
+      const m = AG.APP.matchById[id]; if (!m) return;
+      const prev = edits[id] && !edits[id].synced ? edits[id] : null;
+      edits[id] = { fields: Object.assign({}, prev ? prev.fields : {}, fields), ts: Date.now(), synced: false, live: prev ? !!prev.live : true }; saveEdits();
+      const nm = k => { const sd = k === 1 ? m.side1 : m.side2; return sd.team ? sd.team.name : sd.label; };
+      log.unshift({ ts: Date.now(), id, match: `${id} ${nm(1)} v ${nm(2)} · live`, fields, device: (S.device || '') + (refName() ? ' · ' + refName() : '') }); log = log.slice(0, 500); lsSet(LS.log, log);
+      AG.rebuild(); renderBar(); flush();
+    }
+  };
 
   // ------------------------------------------------------------ score editor
   const SCORE = ['S1 T1', 'S1 T2', 'S2 T1', 'S2 T2', 'S3 T1', 'S3 T2', 'TB T1', 'TB T2', 'S1 TB T1', 'S1 TB T2', 'S2 TB T1', 'S2 TB T2', 'S3 TB T1', 'S3 TB T2'];
@@ -125,6 +146,7 @@
       <div class="mdx-score">
         <div class="mdx-sets">${boxes}</div>
         <div class="adm-preview" id="edMsg"></div>
+        <div class="adm-actions mdx-actions"><button class="adm-btn primary" type="button" id="edSave">Save result</button><button class="adm-btn" type="button" id="edClear">Clear score</button><button class="adm-btn" type="button" id="edCancel">Cancel</button></div>
       </div>
       <div class="mdx-side">
         <div class="adm-field"><label>Status</label><div class="mdx-chips">
@@ -142,8 +164,8 @@
         <div class="adm-field"><label>Note</label><input type="text" data-f="Note" value="${esc(f.Note)}" maxlength="200"></div>
         ${edits[m.id] && !edits[m.id].synced ? '<div class="adm-hint" style="color:var(--walkover)">This match has an unsynced change on this device.</div>' : ''}
       </div>
-      <div class="adm-actions mdx-actions"><button class="adm-btn primary" type="button" id="edSave">Save result</button><button class="adm-btn" type="button" id="edClear">Clear score</button><button class="adm-btn" type="button" id="edCancel">Cancel</button></div>
     </div>`;
+    if (AG.livePreview) AG.livePreview(m, body);   // SQ / SF / F: point-by-point scoreboard below the form
     const paint = () => { body.querySelectorAll('.mdx-chip').forEach(c => { const tgt = c.dataset.g === 'st' ? '#edStatus' : c.dataset.g === 'win' ? '#edWinner' : '[data-f="Court"]';
       c.classList.toggle('on', body.querySelector(tgt).value === c.dataset.v); });
       body.querySelector('.mdx-win').classList.toggle('mdx-dim', body.querySelector('#edStatus').value !== 'Walkover'); };
@@ -277,6 +299,7 @@
     b.innerHTML = `<div class="adm-form">
       <div class="adm-field"><label>Referee password</label><input type="password" id="sKey" value="${esc(S.key)}" autocomplete="off"></div>
       <div class="adm-field"><label>Your name / device (shows in the log)</label><input type="text" id="sDev" value="${esc(S.device)}" maxlength="40"></div>
+      <label class="adm-hint"><input type="checkbox" id="sRef"${S.ref === 'Main referee' ? ' checked' : ''}> Main referee (organiser's devices). Otherwise this device scores as “Referee” + the first letter of its name.</label>
       <label class="adm-hint"><input type="checkbox" id="sCsv"${S.autoCsv ? ' checked' : ''}> Download a CSV backup after every save</label>
       <div class="adm-actions"><button class="adm-btn primary" type="button" id="sSave">Save</button><button class="adm-btn" type="button" id="sTest">Test connection</button></div>
       <div class="adm-preview" id="sMsg"></div>
@@ -285,7 +308,7 @@
       <div class="adm-hint">${pending().length} unsynced change(s) on this device.</div>
       <div class="adm-log"><table>${log.slice(0, 40).map(e => `<tr><td>${esc(stamp(e.ts))}</td><td>${esc(e.id)}</td><td>${esc(Object.entries(e.fields).map(([k, v]) => k + '=' + v).join(', '))}</td></tr>`).join('') || '<tr><td>No changes yet</td></tr>'}</table></div>
     </div>`;
-    const keep = () => { S.key = b.querySelector('#sKey').value; S.device = b.querySelector('#sDev').value.trim(); S.autoCsv = b.querySelector('#sCsv').checked; lsSet(LS.settings, { key: S.key, device: S.device, autoCsv: S.autoCsv }); };
+    const keep = () => { S.key = b.querySelector('#sKey').value; S.device = b.querySelector('#sDev').value.trim(); S.autoCsv = b.querySelector('#sCsv').checked; S.ref = b.querySelector('#sRef').checked ? 'Main referee' : ''; lsSet(LS.settings, { key: S.key, device: S.device, autoCsv: S.autoCsv, ref: S.ref }); };
     b.querySelector('#sSave').onclick = () => { keep(); toast('Settings saved'); renderBar(); AG.closePanel('setDrawer'); AG.refresh(); flush(); };
     b.querySelector('#sTest').onclick = async () => {
       keep(); const msg = b.querySelector('#sMsg'); msg.className = 'adm-preview'; msg.textContent = 'Testing…';

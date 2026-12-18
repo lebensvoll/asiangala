@@ -615,3 +615,24 @@ body.view-mobile .ls-brk { padding: 4px 10px; gap: 6px; } body.view-mobile .ls-b
 .ls-bl, #lsFocus .ls-bl { font-size: 22px; opacity: 1; }
 body.view-mobile .ls-bl, body.view-mobile .ls-brk .ls-up { font-size: 15px; }
 @media (max-width: 640px) { .ls-bl, #lsFocus .ls-bl { font-size: 15px; } }
+/* referee line (bottom left of a scoreboard) */
+.ls-fmt { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ls-ref { font-family: 'Anton', sans-serif; font-size: 14px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+.ls-ref.mine { color: #f3d27a; } .ls-ref.other { color: #ffb3aa; }
+.ls-take, .ls-form { position: relative; overflow: hidden; font: 600 12px/1 'Inter', sans-serif; letter-spacing: .04em; text-transform: uppercase; padding: 7px 12px; border-radius: 999px; cursor: pointer;
+  color: var(--text-secondary); background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.16); -webkit-user-select: none; user-select: none; touch-action: none; -webkit-touch-callout: none; }
+.ls-take { color: #ffd7d0; border-color: rgba(255,120,110,.45); }
+.ls-take.holding .ls-hold { width: 100%; transition: width var(--hold, 3s) linear; }
+.ls-form { opacity: .55; } .ls-form:hover { opacity: 1; }
+.ls-card.locked .ls-pts, .ls-card.locked .ls-set, .ls-card.locked .ls-tbv, .ls-card.locked .ls-srv, .ls-card.locked .ls-ico { cursor: not-allowed; }
+.ls-card.locked .ls-ico { opacity: .35; }
+#lsHold { display: none; }
+.adm-ref { color: #f3d27a; }
+/* score form: second mode (point by point) */
+.mdx-live { grid-column: 1 / -1; border-top: 1px solid rgba(217,178,90,.22); padding-top: 14px; margin-top: 4px; }
+.mdx-live-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.mdx-live-head span { font-family: 'Anton', sans-serif; font-size: 16px; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
+.mdx-live-prev { cursor: pointer; border-radius: 18px; transition: transform .2s, filter .2s; }
+.mdx-live-prev:hover { transform: translateY(-2px); filter: brightness(1.08); }
+.mdx-live-prev .ls-card { zoom: .72; pointer-events: none; margin: 0; max-width: none; }
+.mdx-score .mdx-actions { justify-content: flex-start; margin-top: 2px; }
