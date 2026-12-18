@@ -77,14 +77,14 @@
   setInterval(() => document.querySelectorAll('.ls-timer[data-run="1"] b').forEach(b => { const s = ALL[b.closest('.ls-timer').dataset.lst]; if (s) b.textContent = tval(s); }), 1000);
 
   // ---------------------------------------------------------- breaks: change of ends 90 s, set break 3 min, medical 5 min, technical 5 min
-  const BRK = { change: ['Change of ends', 90e3], set: ['Set break', 180e3], medical: ['Medical time-out', 300e3], technical: ['Technical break', 300e3] };
+  const BRK = { change: ['Changeover', 90e3], set: ['Set break', 180e3], medical: ['Medical time-out', 300e3], technical: ['Technical break', 300e3] };
   function autoBrk(m, s, b4, now) {
     if (s.brk && (s.brk.k === 'medical' || s.brk.k === 'technical') && now < s.brk.st + s.brk.d) return;   // a manual break keeps running
     if (over(m, s)) { if (s.brk && (s.brk.k === 'change' || s.brk.k === 'set')) s.brk = null; return; }
     const sw = setsWon(m, s)[0] + setsWon(m, s)[1];
     if (sw > b4.sw) { s.brk = { k: 'set', st: now + 5000, d: BRK.set[1] }; return; }
     const i = cur(m, s), gt = s.g[i][0] + s.g[i][1];
-    if (i === b4.i && !isStb(m, i) && gt > b4.gt && gt >= 3 && gt % 2 === 1) s.brk = { k: 'change', st: now + 5000, d: BRK.change[1] };
+    if (i === b4.i && !isStb(m, i) && gt > b4.gt && gt % 2 === 1) s.brk = { k: 'change', st: now + 5000, d: BRK.change[1] };
   }
   const brkLeft = b => Math.max(0, b.d - Math.max(0, Date.now() - b.st));
   function brkHtml(id, s) {
@@ -194,7 +194,7 @@
       .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start) || a.court.localeCompare(b.court));
     if (!list.length) { wrap.innerHTML = '<p class="panel-note">No semi-finals or finals for this filter.</p>'; return; }
     const days = [...new Set(list.map(m => m.date))];
-    wrap.innerHTML = `<p class="panel-note ls-help">Test · saved on this device only. <b>Tap</b> = +1 · <b>double tap</b> = −1. Hold ↶ 3 s to undo, hold ⟳ 5 s to reset a match, hold ✚ / 🔧 3 s for a medical time-out / technical break (5 min). Change of ends (90 s, at 2-1, 3-2 …) and set break (3 min) start by themselves 5 s after the score. Hold the break bubble 3 s to close it. Tap PTS to score a point (40 + point = game, serve passes). At 6-6 a tie-break window opens on the right; at one set all, the super tie-break window. Tap a set to fix games. Tap left of the names to change the server. Tap a scoreboard to bring it to the front.</p>` +
+    wrap.innerHTML = `<p class="panel-note ls-help">Test · saved on this device only. <b>Tap</b> = +1 · <b>double tap</b> = −1. Hold ↶ 3 s to undo, hold ⟳ 5 s to reset a match, hold ✚ / 🔧 3 s for a medical time-out / technical break (5 min). Changeover (90 s, after every odd game: 1-0, 2-1, 3-2 …) and set break (3 min) start by themselves 5 s after the score. Hold the break bubble 3 s to close it. Tap PTS to score a point (40 + point = game, serve passes). At 6-6 a tie-break window opens on the right; at one set all, the super tie-break window. Tap a set to fix games. Tap left of the names to change the server. Tap a scoreboard to bring it to the front.</p>` +
       days.map(d => `<h2 class="ls-day">${esc(U.dayLabel ? U.dayLabel(d) : d)}</h2><div class="ls-grid">${list.filter(m => m.date === d).map(card).join('')}</div>`).join('');
     if (FOCUS) { const fresh = document.querySelector('#liveScoreList #ls-' + CSS.escape(FOCUS.id)), st_ = document.querySelector('#lsFocus .lsf-stage');
       if (fresh && st_) { const ph = document.createElement('div'); ph.className = 'ls-ph'; ph.style.height = fresh.offsetHeight + 'px'; fresh.replaceWith(ph); FOCUS.ph = ph; st_.innerHTML = ''; st_.appendChild(fresh); } }
