@@ -349,15 +349,15 @@ function renderDataNote() {
   const A = AG.APP, now = new Date(), PM = pub(A.matches), played = PM.filter(m => m.finished).length, all = PM.length;
   const src = A.live ? '' : '<span class="data-note-detail"> &middot; offline copy of the draw</span>';
   if ((all && played === all) || now > CONFIG.end) {
-    el.className = 'data-note complete';
+    el.className = 'data-note complete' + (el.closest('nav.tabs') ? ' in-tabs' : '');
     el.innerHTML = `<span class="dot"></span> <b>${played === all ? 'COMPLETE' : 'FINISHED'}</b><span class="data-note-detail"> &middot; ${played} of ${all} matches played</span>`;
   } else if (now < CONFIG.start) {
-    el.className = 'data-note';
+    el.className = 'data-note' + (el.closest('nav.tabs') ? ' in-tabs' : '');
     el.innerHTML = `<span class="dot"></span> Starts in <b id="liveClock">${fmtCountdown(CONFIG.start - now)}</b><span class="data-note-detail"> &middot; ${esc(CONFIG.startLabel)}</span>${src}`;
     clockTimer = setInterval(() => { const n = new Date(); if (n >= CONFIG.start) return renderDataNote(); const c = document.getElementById('liveClock'); if (c) c.textContent = fmtCountdown(CONFIG.start - n); }, 1000);
   } else {
     const onCourt = PM.filter(m => m.status === 'In Progress').length;
-    el.className = 'data-note live';
+    el.className = 'data-note live' + (el.closest('nav.tabs') ? ' in-tabs' : '');
     el.innerHTML = `<span class="dot"></span> <b>LIVE</b> <span class="live-date">${+bkkDate(now).slice(8)} Dec</span> <span id="liveClock">${bkkTime(now)}</span><span class="data-note-detail"> &middot; Bangkok time &middot; ${played} of ${all} played${onCourt ? ' &middot; ' + onCourt + ' on court' : ''}</span>${src}`;
     clockTimer = setInterval(() => { const n = new Date(); if (n > CONFIG.end) return renderDataNote(); const c = document.getElementById('liveClock'); if (c) c.textContent = bkkTime(n); }, 1000);
   }
