@@ -487,6 +487,7 @@ function teamState(t) {
 // manual status lines (Teams tab), set by the organiser
 const STATUS_OVERRIDE = {
   'AM-W06': { txt: 'Out · lost the deciding play-off set for a semi-final place to W3 (Christine Bermas / Mayumi Toribio)', cls: 'st-out' },
+  'AM-M08': { txt: 'Withdrawn', cls: 'st-out' },
 };
 function renderTeams() {
   const wrap = document.getElementById('teamsList');
