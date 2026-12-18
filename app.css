@@ -765,3 +765,6 @@ nav.tabs { display: flex; align-items: center; }
 .data-note.in-tabs .live-date { color: #c9ccd2 !important; margin: 0 !important; }
 .data-note.in-tabs .dot { background: #e0453b; box-shadow: 0 0 8px rgba(224,69,59,.8); }
 .data-note.in-tabs.complete > b { color: #eef0f3 !important; font-size: 12px; letter-spacing: .08em; }
+/* match codes (PR-11, AM-FW…) only in the admin */
+body:not(.is-admin) .match-num { display: none !important; }
+body:not(.is-admin) #mdNum { display: none !important; }
