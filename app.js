@@ -609,7 +609,7 @@ function showTab(tab) {
 let userPickedView = false;
 function setView(v) {
   document.body.classList.toggle('view-mobile', v === 'mobile'); document.body.classList.toggle('view-web', v === 'web');
-  document.querySelectorAll('.view-toggle button[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === v));  placeLive();
+  document.querySelectorAll('.view-toggle button[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === v));  placeLive(); placeCtl();
 }
 // web: the LIVE line sits at the right end of the tab bar; mobile: it stays in its own place above the search
 let liveHome = null;
@@ -621,7 +621,14 @@ function placeLive() {
   if (web && el.parentNode !== nav) { nav.appendChild(el); el.classList.add('in-tabs'); }
   else if (!web && el.parentNode === nav) { liveHome.parentNode.insertBefore(el, liveHome.nextSibling); el.classList.remove('in-tabs'); }
 }
-window.addEventListener('resize', () => placeLive());
+// web: Tickets + web/mobile switch sit at the right end of the tab bar (no extra header row); mobile: under the logos
+function placeCtl() {
+  const row = document.querySelector('.ctl-row'), nav = document.querySelector('nav.tabs'), home = document.querySelector('.topbar-controls'); if (!row || !nav || !home) return;
+  const web = !document.body.classList.contains('view-mobile') && window.innerWidth > 640;
+  if (web && row.parentNode !== nav) { nav.appendChild(row); row.classList.add('in-nav'); }
+  else if (!web && row.parentNode === nav) { home.appendChild(row); row.classList.remove('in-nav'); }
+}
+window.addEventListener('resize', () => { placeLive(); placeCtl(); });
 function pills(sel, attr, apply) {
   document.querySelectorAll(sel + ' .pill-btn').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll(sel + ' .pill-btn').forEach(x => x.classList.toggle('active', x === b)); apply(b.dataset[attr]);
@@ -631,7 +638,7 @@ async function refresh() { await loadData(); renderAll(); if (AG.afterRefresh) A
 AG.refresh = refresh; AG.rebuild = () => { buildModel(AG.lastRaw || window.AG_SEED); renderAll(); };
 async function init() {
   await loadData(); renderAll();
-  placeLive();
+  placeLive(); placeCtl();
   ['matchSearch', 'teamSearch'].forEach(id => document.getElementById(id).addEventListener('input', renderAll));
   document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
   document.querySelectorAll('.view-toggle button[data-view]').forEach(b => b.addEventListener('click', () => { userPickedView = true; setView(b.dataset.view); }));

@@ -774,3 +774,8 @@ details.ls-help > p { margin: 8px 0 0; }
 /* LIVE at the very bottom, under the credits */
 .foot-live { display: flex; justify-content: center; margin: 10px 0 28px; }
 .foot-live .data-note.in-tabs { margin: 0 !important; }
+/* web: Tickets + switch in the tab bar; logos keep their width on their own */
+.ctl-row.in-nav { margin-left: auto; padding-left: 16px; }
+body:not(.view-mobile) .topbar-controls .brand-partners { width: 178px; min-width: 0; }
+@media (max-width: 640px) { body .topbar-controls .brand-partners { width: 0; min-width: 100%; } }
+body.view-mobile .topbar-controls .brand-partners { width: 0; min-width: 100%; }
