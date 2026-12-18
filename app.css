@@ -636,3 +636,6 @@ body.view-mobile .ls-bl, body.view-mobile .ls-brk .ls-up { font-size: 15px; }
 .mdx-live-prev:hover { transform: translateY(-2px); filter: brightness(1.08); }
 .mdx-live-prev .ls-card { zoom: .72; pointer-events: none; margin: 0; max-width: none; }
 .mdx-score .mdx-actions { justify-content: flex-start; margin-top: 2px; }
+/* "Score" (opens the score form): plain, barely visible */
+.ls-form { background: none !important; border: 0 !important; padding: 4px 2px !important; opacity: .28 !important; }
+.ls-form:hover { opacity: .6 !important; }
