@@ -704,3 +704,19 @@ body.view-mobile .brand-title { font-size: 34px !important; } body.view-mobile .
 .tl-event { display: flex; align-items: center; }
 .tl-event .ev-tickets { margin-left: auto; flex-shrink: 0; padding: 7px 14px; border-radius: 999px; background: var(--goldgrad); background-size: 220% 100%; color: #140f05 !important; font-weight: 800; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; white-space: nowrap; box-shadow: 0 4px 14px rgba(217,178,90,.3); }
 .tl-event .ev-tickets:hover { filter: brightness(1.1); }
+/* day tabs v3: minimal, one line, hairline fading to the edges, gold segment under the chosen day */
+.sched-days { position: relative; border-bottom: 0 !important; gap: 0 !important; margin-bottom: 18px; padding-bottom: 1px; }
+.sched-days::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(217,178,90,.12) 12%, rgba(217,178,90,.38) 50%, rgba(217,178,90,.12) 88%, transparent 100%); }
+.sched-day { position: relative; flex: 1 1 0 !important; min-width: 0 !important; flex-direction: row !important; justify-content: center; align-items: baseline !important; gap: 6px !important;
+  padding: 6px 4px 9px !important; background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; color: var(--text-muted); white-space: nowrap; }
+.sched-day b { font-size: 15px !important; letter-spacing: .1em !important; }
+.sched-day span { font-size: 12px !important; letter-spacing: .06em; text-transform: uppercase; opacity: .75; }
+.sched-day:hover { color: var(--text-primary); }
+.sched-day.on { color: var(--gold) !important; }
+.sched-day::after { content: ''; position: absolute; left: 8%; right: 8%; bottom: -1px; height: 2px; border-radius: 2px; opacity: 0; transition: opacity .25s;
+  background: linear-gradient(90deg, transparent, #f3d27a 30%, #fff0b8 50%, #f3d27a 70%, transparent); box-shadow: 0 0 8px rgba(243,210,122,.55); }
+.sched-day.on::after { opacity: 1; }
+@media (max-width: 640px) { .sched-day { flex-direction: column !important; align-items: center !important; gap: 1px !important; } .sched-day b { font-size: 13px !important; } .sched-day span { font-size: 10px !important; } }
+body.view-mobile .sched-day { flex-direction: column !important; align-items: center !important; gap: 1px !important; } body.view-mobile .sched-day b { font-size: 13px !important; } body.view-mobile .sched-day span { font-size: 10px !important; }
+.brand-title { font-size: 60px !important; } @media (max-width: 640px) { .brand-title { font-size: 30px !important; } } body.view-mobile .brand-title { font-size: 30px !important; }
