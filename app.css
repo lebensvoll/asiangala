@@ -795,3 +795,18 @@ body.view-mobile .brand-logo { height: 46px !important; }
 @media (max-width: 640px) { .topbar-controls .brand-partners { display: none !important; } .foot-partners { display: flex; } }
 body.view-mobile .topbar-controls .brand-partners { display: none !important; }
 body.view-mobile .foot-partners { display: flex; }
+/* phone: Tickets + switch stay right of ASIAN GALA, stacked, same width */
+@media (max-width: 640px) {
+  .topbar-row { flex-wrap: nowrap !important; align-items: center !important; }
+  .topbar-controls { width: auto !important; flex-shrink: 0; }
+  .topbar-controls .ctl-row { flex-direction: column; align-items: stretch; gap: 6px; }
+  .topbar-controls .top-tickets { width: 76px; box-sizing: border-box; text-align: center; padding: 5px 0; }
+  .topbar-controls .view-toggle { width: 76px; box-sizing: border-box; display: flex; justify-content: space-between; }
+  .topbar-controls .view-toggle button { width: 34px; height: 22px; }
+}
+body.view-mobile .topbar-row { flex-wrap: nowrap !important; align-items: center !important; }
+body.view-mobile .topbar-controls { width: auto !important; flex-shrink: 0; }
+body.view-mobile .topbar-controls .ctl-row { flex-direction: column; align-items: stretch; gap: 6px; }
+body.view-mobile .topbar-controls .top-tickets { width: 76px; box-sizing: border-box; text-align: center; padding: 5px 0; }
+body.view-mobile .topbar-controls .view-toggle { width: 76px; box-sizing: border-box; display: flex; justify-content: space-between; }
+body.view-mobile .topbar-controls .view-toggle button { width: 34px; height: 22px; }
