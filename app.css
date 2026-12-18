@@ -779,3 +779,10 @@ details.ls-help > p { margin: 8px 0 0; }
 body:not(.view-mobile) .topbar-controls .brand-partners { width: 178px; min-width: 0; }
 @media (max-width: 640px) { body .topbar-controls .brand-partners { width: 0; min-width: 100%; } }
 body.view-mobile .topbar-controls .brand-partners { width: 0; min-width: 100%; }
+/* compact header: less air between the logo row and the tab bar */
+.topbar { padding-top: 10px !important; }
+.brand-logo { height: 62px !important; }
+nav.tabs { margin-top: 2px !important; }
+.tab-btn { padding-top: 8px !important; padding-bottom: 10px !important; }
+@media (max-width: 640px) { .brand-logo { height: 46px !important; } }
+body.view-mobile .brand-logo { height: 46px !important; }
