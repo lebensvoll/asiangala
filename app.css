@@ -786,3 +786,12 @@ nav.tabs { margin-top: 2px !important; }
 .tab-btn { padding-top: 8px !important; padding-bottom: 10px !important; }
 @media (max-width: 640px) { .brand-logo { height: 46px !important; } }
 body.view-mobile .brand-logo { height: 46px !important; }
+/* mobile: header = logo + ASIAN GALA + Tickets/switch; partner logos move to the very bottom under LIVE */
+.foot-partners { display: none; align-items: center; justify-content: center; gap: 14px; margin: 0 0 30px; }
+.foot-partners img { display: block; width: auto; opacity: .9; }
+.foot-partners img[src^="bullpadel"] { height: 34px; }
+.foot-partners img[src^="sterling"] { height: 24px; }
+.foot-partners i { width: 1px; height: 28px; background: rgba(217,178,90,.35); }
+@media (max-width: 640px) { .topbar-controls .brand-partners { display: none !important; } .foot-partners { display: flex; } }
+body.view-mobile .topbar-controls .brand-partners { display: none !important; }
+body.view-mobile .foot-partners { display: flex; }
