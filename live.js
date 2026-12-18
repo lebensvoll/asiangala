@@ -15,9 +15,9 @@
   const PTS = ['0', '15', '30', '40'];
   let ALL = {}; try { ALL = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ALL)); } catch (e) {} };
-  const blank = () => ({ g: [[0, 0], [0, 0], [0, 0]], p: [0, 0], srv: 1, hist: [] });
+  const blank = () => ({ g: [[0, 0], [0, 0], [0, 0]], p: [0, 0], srv: 1, tb: {}, hist: [] });
   const st = id => (ALL[id] = ALL[id] || blank());
-  const clone = s => JSON.parse(JSON.stringify({ g: s.g, p: s.p, srv: s.srv }));
+  const clone = s => JSON.parse(JSON.stringify({ g: s.g, p: s.p, srv: s.srv, tb: s.tb || {} }));
 
   // ---------------------------------------------------------- scoring rules
   const fmt = m => m.fmt || AG.formatOf(m);
@@ -45,7 +45,7 @@
     }
     if (inTb(m, s, i)) {
       s.p[side]++; const [a, b] = s.p, t = a + b;
-      if (Math.max(a, b) >= 7 && Math.abs(a - b) >= 2) { s.g[i][side]++; s.p = [0, 0]; s.srv = 3 - s.srv; }
+      if (Math.max(a, b) >= 7 && Math.abs(a - b) >= 2) { s.tb = s.tb || {}; s.tb[i] = [a, b]; s.g[i][side]++; s.p = [0, 0]; s.srv = 3 - s.srv; }
       else if (t % 2 === 1) s.srv = 3 - s.srv;
       return;
     }
@@ -58,7 +58,7 @@
     if (isStb(m, i)) { if (s.g[i][side] > 0) s.g[i][side]--; return; }
     if (s.p[side] > 0) s.p[side]--;
   }
-  function game(m, s, i, side, d) { s.g[i][side] = Math.max(0, s.g[i][side] + d); s.p = [0, 0]; }
+  function game(m, s, i, side, d) { s.g[i][side] = Math.max(0, s.g[i][side] + d); s.p = [0, 0]; if (s.tb && s.tb[i] && !(Math.max(...s.g[i]) === 7 && Math.min(...s.g[i]) === 6)) delete s.tb[i]; }
 
   // ---------------------------------------------------------- tap / double tap
   let last = { k: '', t: 0, snap: null };
@@ -87,27 +87,38 @@
   function card(m) {
     const s = st(m.id), i = cur(m, s), done = over(m, s), sw = setsWon(m, s);
     const win = done ? (sw[0] > sw[1] ? 0 : 1) : -1;
-    const tb = !done && (isStb(m, i) || inTb(m, s, i));
+    const stbOn = isStb(m, 2) && ((!done && i === 2) || s.g[2][0] + s.g[2][1] > 0);
+    const tbOn = !done && inTb(m, s, i);
+    const win3 = stbOn || tbOn;
+    // set columns: S1 and S2 always; S3 only for a full third set (not super tie-break) once sets are 1-1
+    const nSets = !isStb(m, 2) && ((sw[0] >= 1 && sw[1] >= 1) || s.g[2][0] + s.g[2][1] > 0) ? 3 : 2;
+    const ks = [...Array(nSets).keys()];
     const row = side => {
-      const cells = [0, 1, 2].map(k => {
+      const cells = ks.map(k => {
         const shown = k <= i || s.g[k][0] + s.g[k][1] > 0;
         const v = s.g[k][side], lost = setDone(m, s, k) && v < s.g[k][1 - side];
-        return `<button type="button" class="ls-set${k === i && !done ? ' now' : ''}${lost ? ' lost' : ''}${shown ? '' : ' off'}" data-ls="${m.id}" data-k="g${k}${side}" aria-label="Set ${k + 1}${isStb(m, k) ? ' super tie-break' : ''}">${shown ? v : ''}</button>`;
+        const tbp = s.tb && s.tb[k] && setDone(m, s, k) ? `<sup class="ls-tbp">${s.tb[k][side]}</sup>` : '';
+        return `<button type="button" class="ls-set${k === i && !done && !stbOn ? ' now' : ''}${lost ? ' lost' : ''}${shown ? '' : ' off'}" data-ls="${m.id}" data-k="g${k}${side}" aria-label="Set ${k + 1}">${shown ? v + tbp : ''}</button>`;
       }).join('');
+      const pv = done ? (win === side ? '✓' : '') : win3 ? '' : esc(PTS[s.p[side]]);
       return `<div class="ls-row${win === side ? ' win' : win >= 0 ? ' lose' : ''}">
         <button type="button" class="ls-srv" data-ls="${m.id}" data-k="srv${side}" aria-label="Serve">${s.srv === side + 1 && !done ? '<img class="ls-bp" src="bullpadel_white.png" alt="Serving">' : ''}</button>
         <div class="ls-names">${names(side ? m.side2 : m.side1).map(n => `<span>${esc(n)}</span>`).join('')}</div>
         <div class="ls-sets">${cells}</div>
-        <button type="button" class="ls-pts${tb ? ' tb' : ''}" data-ls="${m.id}" data-k="p${side}" aria-label="Point">${done ? (win === side ? '✓' : '') : esc(ptsLabel(m, s, side))}</button>
+        <button type="button" class="ls-pts${win3 && !done ? ' idle' : ''}" data-ls="${m.id}" data-k="p${side}" aria-label="Point">${pv}</button>
       </div>`;
     };
+    const tbVal = side => stbOn ? s.g[2][side] : s.p[side];
+    const tbWin = win3 ? `<div class="ls-tbwin${stbOn ? ' stb' : ''}"><i class="ls-tbl">${stbOn ? 'Super TB' : 'Tie-break'}</i>${[0, 1].map(sd => `<button type="button" class="ls-tbv" data-ls="${m.id}" data-k="p${sd}" aria-label="Tie-break point">${tbVal(sd)}</button>`).join('')}</div>` : '';
     const round = AG.ROUND_NAME[m.round] || m.round;
     const f = fmt(m);
-    return `<article class="ls-card ${esc(m.category)}" id="ls-${esc(m.id)}">
-      <header class="ls-head"><span class="ls-tl"><img class="ls-logo" src="logo.png" alt="Asian Gala"><span class="ls-title">${esc(m.level)} ${esc(m.category)} · ${esc(round)}</span></span><span class="ls-when">${esc(U.shortDay(m.date))} · ${esc(m.start)} · ${esc(m.court)}</span></header>
-      <div class="ls-board">
-        <div class="ls-cols"><span></span><span></span><span class="ls-sets">${[0, 1, 2].map(k => `<i>${isStb(m, k) ? 'STB' : 'S' + (k + 1)}</i>`).join('')}</span><i class="ls-pl">${tb ? (isStb(m, i) ? 'STB' : 'TB') : 'PTS'}</i></div>
-        ${row(0)}${row(1)}
+    return `<article class="ls-card ${esc(m.category)} rnd-${esc(m.round)}" id="ls-${esc(m.id)}">
+      <header class="ls-head"><span class="ls-tl"><img class="ls-logo" src="logo.png" alt="Asian Gala"><span class="ls-title lvl-${esc(m.level)}">${esc(m.level)} ${esc(m.category)} · ${esc(round)}</span></span><span class="ls-when">${esc(U.shortDay(m.date))} · ${esc(m.start)} · ${esc(m.court)}</span></header>
+      <div class="ls-board${win3 ? ' has-tb' : ''}">
+        <div class="ls-main">
+          <div class="ls-cols"><span></span><span></span><span class="ls-sets">${ks.map(k => `<i>S${k + 1}</i>`).join('')}</span><i class="ls-pl">PTS</i></div>
+          ${row(0)}${row(1)}
+        </div>${tbWin}
       </div>
       <footer class="ls-foot"><span class="ls-fmt">${esc(f.label || '')}${done ? ' · <b>Match finished</b>' : ''}</span>
         <span class="ls-tools"><button type="button" class="ls-ico" data-lsu="${m.id}" title="Undo" aria-label="Undo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 7H4V2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.6 7A8 8 0 1 1 4 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button type="button" class="ls-ico" data-lsr="${m.id}" title="Reset match" aria-label="Reset match"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></button></span></footer>
@@ -125,7 +136,7 @@
       .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start) || a.court.localeCompare(b.court));
     if (!list.length) { wrap.innerHTML = '<p class="panel-note">No semi-finals or finals for this filter.</p>'; return; }
     const days = [...new Set(list.map(m => m.date))];
-    wrap.innerHTML = `<p class="panel-note ls-help">Test · saved on this device only. <b>Tap</b> = +1 · <b>double tap</b> = −1. Tap PTS to score a point (40 + point = game, serve passes). Tap a set to fix games. Tap the ball column to change the server.</p>` +
+    wrap.innerHTML = `<p class="panel-note ls-help">Test · saved on this device only. <b>Tap</b> = +1 · <b>double tap</b> = −1. Tap PTS to score a point (40 + point = game, serve passes). At 6-6 a tie-break window opens on the right; at one set all, the super tie-break window. Tap a set to fix games. Tap left of the names to change the server. Tap a scoreboard to bring it to the front.</p>` +
       days.map(d => `<h2 class="ls-day">${esc(U.dayLabel ? U.dayLabel(d) : d)}</h2><div class="ls-grid">${list.filter(m => m.date === d).map(card).join('')}</div>`).join('');
     if (FOCUS) { const fresh = document.querySelector('#liveScoreList #ls-' + CSS.escape(FOCUS.id)), st_ = document.querySelector('#lsFocus .lsf-stage');
       if (fresh && st_) { const ph = document.createElement('div'); ph.className = 'ls-ph'; ph.style.height = fresh.offsetHeight + 'px'; fresh.replaceWith(ph); FOCUS.ph = ph; st_.innerHTML = ''; st_.appendChild(fresh); } }

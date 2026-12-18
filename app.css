@@ -466,3 +466,37 @@ body.view-mobile .ls-names span { font-size: 17px; white-space: normal; overflow
 }
 body.view-mobile .ls-logo { height: 28px; }
 body.view-mobile .ls-bp { width: 26px; }
+/* Live score v4: TB side window, stage glow like the schedule, metallic level titles */
+.ls-board { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; }
+.ls-board.has-tb { grid-template-columns: minmax(0,1fr) 92px; }
+.ls-main { min-width: 0; }
+.ls-tbwin { display: grid; grid-template-rows: auto 1fr 1fr; gap: 8px; padding: 0 0 0 0; animation: ls-pop .35s cubic-bezier(.2,.8,.2,1); }
+@keyframes ls-pop { from { opacity: 0; transform: translateX(10px) scale(.96); } to { opacity: 1; transform: none; } }
+.ls-tbl { font-style: normal; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #f4ead0; text-align: center; padding-bottom: 4px; white-space: nowrap; }
+.ls-tbv { margin-top: 8px; border-radius: 12px; border: 1px solid rgba(244,234,208,.55); background: linear-gradient(180deg, rgba(244,234,208,.16), rgba(244,234,208,.06)); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 0 14px -4px rgba(244,234,208,.4); color: #fff; font-family: 'Anton', sans-serif; font-size: 40px; line-height: 1; cursor: pointer; padding: 0; }
+.ls-tbwin.stb .ls-tbv { border-color: rgba(242,194,107,.7); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 0 16px -3px rgba(242,194,107,.55); }
+.ls-tbwin.stb .ls-tbl { color: var(--gold); }
+.ls-pts.idle { background: rgba(255,255,255,.05); border: 1px dashed rgba(217,178,90,.25); cursor: default; }
+.ls-tbp { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: .38em; vertical-align: super; margin-left: 2px; opacity: .85; }
+/* borders + glow as on the main schedule */
+.ls-card { border: 1px solid transparent; }
+.ls-card.Men { border-color: color-mix(in srgb, var(--female) 70%, transparent); border-left: 6px solid var(--female); }
+.ls-card.Women { border-color: color-mix(in srgb, var(--male) 55%, transparent); border-left: 6px solid var(--male); }
+.ls-card.rnd-3P { border-color: rgba(205,127,50,.75); box-shadow: 0 0 0 1px rgba(205,127,50,.55), 0 0 22px -3px rgba(214,140,74,.55), inset 0 0 16px -6px rgba(214,140,74,.45), 0 14px 34px rgba(0,0,0,.45); }
+.ls-card.rnd-SF { border-color: rgba(214,220,230,.75); box-shadow: 0 0 0 1px rgba(214,220,230,.55), 0 0 22px -3px rgba(214,220,230,.5), inset 0 0 16px -6px rgba(214,220,230,.4), 0 14px 34px rgba(0,0,0,.45); }
+.ls-card.rnd-F { border-color: rgba(242,194,107,.85); box-shadow: 0 0 0 1px rgba(242,194,107,.65), 0 0 26px -2px rgba(242,194,107,.6), inset 0 0 18px -6px rgba(242,194,107,.45), 0 14px 34px rgba(0,0,0,.45); }
+#lsFocus .ls-card.rnd-SF { box-shadow: 0 0 0 1px rgba(214,220,230,.55), 0 0 34px -3px rgba(214,220,230,.55), 0 30px 80px rgba(0,0,0,.7); }
+#lsFocus .ls-card.rnd-F { box-shadow: 0 0 0 1px rgba(242,194,107,.65), 0 0 40px -2px rgba(242,194,107,.65), 0 30px 80px rgba(0,0,0,.7); }
+#lsFocus .ls-card.rnd-3P { box-shadow: 0 0 0 1px rgba(205,127,50,.55), 0 0 34px -3px rgba(214,140,74,.6), 0 30px 80px rgba(0,0,0,.7); }
+/* metallic level colours */
+.ls-title.lvl-Amateur { background: linear-gradient(100deg,#6e3b17 0%,#e3a46c 18%,#9c5a28 34%,#f8cfa2 50%,#9c5a28 66%,#e3a46c 82%,#6e3b17 100%); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ls-title.lvl-Advanced { background: linear-gradient(100deg,#5d646e 0%,#e9eef3 18%,#9aa3ad 34%,#ffffff 50%,#9aa3ad 66%,#e9eef3 82%,#5d646e 100%); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ls-title.lvl-Pro { background: var(--goldgrad); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+@media (prefers-reduced-motion: no-preference) { .ls-title { animation: ag-shimmer 7s linear infinite; } }
+#lsFocus .ls-board.has-tb { grid-template-columns: minmax(0,1fr) 120px; }
+#lsFocus .ls-tbv { font-size: 54px; }
+#lsFocus .ls-tbl { font-size: 14px; }
+body.view-mobile .ls-board.has-tb { grid-template-columns: minmax(0,1fr) 58px; }
+body.view-mobile .ls-tbv { font-size: 28px; }
+body.view-mobile .ls-tbl { font-size: 9px; letter-spacing: .04em; }
+@media (max-width: 640px) { .ls-board.has-tb, #lsFocus .ls-board.has-tb { grid-template-columns: minmax(0,1fr) 58px; } .ls-tbv, #lsFocus .ls-tbv { font-size: 28px; } .ls-tbl, #lsFocus .ls-tbl { font-size: 9px; letter-spacing: .04em; } }
