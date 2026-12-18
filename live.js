@@ -60,6 +60,22 @@
   }
   function game(m, s, i, side, d) { s.g[i][side] = Math.max(0, s.g[i][side] + d); s.p = [0, 0]; if (s.tb && s.tb[i] && !(Math.max(...s.g[i]) === 7 && Math.min(...s.g[i]) === 6)) delete s.tb[i]; }
 
+  function pointState(m, s) {           // 'match' | 'set' | ''
+    if (over(m, s)) return '';
+    let best = '';
+    for (const side of [0, 1]) {
+      const t = JSON.parse(JSON.stringify({ g: s.g, p: s.p, srv: s.srv, tb: s.tb || {} }));
+      const before = setsWon(m, t)[side]; point(m, t, side);
+      if (over(m, t)) return 'match';
+      if (setsWon(m, t)[side] > before) best = 'set';
+    }
+    return best;
+  }
+  const clock = ms => { const t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), mm = Math.floor(t / 60) % 60, ss = t % 60;
+    return (h ? h + ':' + String(mm).padStart(2, '0') : String(mm).padStart(2, '0')) + ':' + String(ss).padStart(2, '0'); };
+  const tval = s => s.tm ? clock(Date.now() - s.tm) : '00:00';
+  setInterval(() => document.querySelectorAll('.ls-timer[data-run="1"] b').forEach(b => { const s = ALL[b.closest('.ls-timer').dataset.lst]; if (s) b.textContent = tval(s); }), 1000);
+
   // ---------------------------------------------------------- tap / double tap
   let last = { k: '', t: 0, snap: null };
   function tap(id, k, inc, dec) {
@@ -113,7 +129,7 @@
     const round = AG.ROUND_NAME[m.round] || m.round;
     const f = fmt(m);
     return `<article class="ls-card ${esc(m.category)} rnd-${esc(m.round)}" id="ls-${esc(m.id)}">
-      <header class="ls-head"><span class="ls-tl"><img class="ls-logo" src="logo.png" alt="Asian Gala"><span class="ls-title lvl-${esc(m.level)}">${esc(m.level)} ${esc(m.category)} · ${esc(round)}</span></span><span class="ls-when">${esc(U.shortDay(m.date))} · ${esc(m.start)} · ${esc(m.court)}</span></header>
+      <header class="ls-head"><span class="ls-tl"><img class="ls-logo" src="logo.png" alt="Asian Gala"><span class="ls-title lvl-${esc(m.level)}">${esc(m.level)} ${esc(m.category)} · ${esc(round)}</span></span>${(() => { const ps = pointState(m, s); return ps ? `<span class="ls-mp ${ps}">${ps === 'match' ? 'Match point' : 'Set point'}</span>` : ''; })()}<button type="button" class="ls-timer" data-lst="${esc(m.id)}" data-run="${s.tm ? 1 : 0}" title="Tap to start · hold 4 s to reset"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 9v4l2.5 2M9.5 2.5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><b>${tval(s)}</b><span class="ls-hold"></span></button></header>
       <div class="ls-board${win3 ? ' has-tb' : ''}">
         <div class="ls-main">
           <div class="ls-cols"><span></span><span></span><span class="ls-sets">${ks.map(k => `<i>S${k + 1}</i>`).join('')}</span><i class="ls-pl">PTS</i></div>
@@ -189,6 +205,21 @@
     openFocus(c.id.slice(3));
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && FOCUS) closeFocus(); });
+  // ---------------------------------------------------------- match timer: tap = start, hold 4 s = reset
+  let HOLD = null, SKIP = false;
+  document.addEventListener('pointerdown', e => {
+    const b = e.target.closest('.ls-timer'); if (!b) return;
+    b.classList.add('holding');
+    HOLD = { b, t: setTimeout(() => { const s = st(b.dataset.lst); delete s.tm; save(); SKIP = true; b.classList.remove('holding'); draw(b.dataset.lst); HOLD = null; }, 4000) };
+  });
+  const cancelHold = () => { if (HOLD) { clearTimeout(HOLD.t); HOLD.b.classList.remove('holding'); HOLD = null; } };
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => document.addEventListener(ev, e => { if (HOLD && (ev !== 'pointerleave' || e.target === HOLD.b)) cancelHold(); }, true));
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.ls-timer'); if (!b) return;
+    if (SKIP) { SKIP = false; return; }
+    const s = st(b.dataset.lst); if (!s.tm) { s.tm = Date.now(); save(); draw(b.dataset.lst); }
+  });
+  document.addEventListener('contextmenu', e => { if (e.target.closest('.ls-timer')) e.preventDefault(); });
 
   // no double-tap zoom on the scoreboard
   document.addEventListener('dblclick', e => { if (e.target.closest('.ls-card')) e.preventDefault(); });
