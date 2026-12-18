@@ -535,7 +535,7 @@ const LV_CARDS = [
   ] },
   { cls: 'lv-court', name: 'On court', when: 'all levels', rows: [
     ['Warm-up', '5 minutes'],
-    ['Late', 'Not on court 10 min after start → walkover 6-0, 6-0'],
+    ['Late', 'Not on court 10 min after start → walkover'],
     ['Time', 'Players may not end a match early because of time. To stop a match for time, go to the referee desk and get approval first.', 'row-hl'],
     ['Knockout', 'Single elimination · no consolation'],
   ] },
