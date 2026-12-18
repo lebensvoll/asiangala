@@ -74,7 +74,9 @@
   const clock = ms => { const t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), mm = Math.floor(t / 60) % 60, ss = t % 60;
     return (h ? h + ':' + String(mm).padStart(2, '0') : String(mm).padStart(2, '0')) + ':' + String(ss).padStart(2, '0'); };
   const tval = s => s.tm ? clock(Date.now() - s.tm) : '00:00';
-  setInterval(() => document.querySelectorAll('.ls-timer[data-run="1"] b').forEach(b => { const s = ALL[b.closest('.ls-timer').dataset.lst]; if (s) b.textContent = tval(s); }), 1000);
+  setInterval(() => document.querySelectorAll('.ls-timer[data-run="1"] b').forEach(b => { const s = ALL[b.closest('.ls-timer').dataset.lst]; if (s) { const v = tval(s); if (b.textContent !== v) b.textContent = v; } }), 100);
+  // break timers tick on the same second boundary as the match timer
+  const snap = (s, t) => s.tm ? s.tm + Math.ceil((t - s.tm) / 1000) * 1000 : t;
 
   // ---------------------------------------------------------- breaks: change of ends 90 s, set break 3 min, medical 5 min, technical 5 min
   const BRK = { change: ['Changeover', 90e3], set: ['Set break', 180e3], medical: ['Medical time-out', 300e3], technical: ['Technical break', 300e3] };
@@ -82,9 +84,9 @@
     if (s.brk && (s.brk.k === 'medical' || s.brk.k === 'technical') && now < s.brk.st + s.brk.d) return;   // a manual break keeps running
     if (over(m, s)) { if (s.brk && (s.brk.k === 'change' || s.brk.k === 'set')) s.brk = null; return; }
     const sw = setsWon(m, s)[0] + setsWon(m, s)[1];
-    if (sw > b4.sw) { s.brk = { k: 'set', st: now + 5000, d: BRK.set[1] }; return; }
+    if (sw > b4.sw) { s.brk = { k: 'set', st: snap(s, now + 5000), d: BRK.set[1] }; return; }
     const i = cur(m, s), gt = s.g[i][0] + s.g[i][1];
-    if (i === b4.i && !isStb(m, i) && gt > b4.gt && gt % 2 === 1) s.brk = { k: 'change', st: now + 5000, d: BRK.change[1] };
+    if (i === b4.i && !isStb(m, i) && gt > b4.gt && gt % 2 === 1) s.brk = { k: 'change', st: snap(s, now + 5000), d: i > 0 && gt === 1 ? 30e3 : BRK.change[1] };
   }
   const brkLeft = b => Math.max(0, b.d - Math.max(0, Date.now() - b.st));
   function brkHtml(id, s) {
@@ -94,8 +96,8 @@
   }
   setInterval(() => document.querySelectorAll('.ls-brk').forEach(el => {
     const s = ALL[el.dataset.lsx]; if (!s || !s.brk) return;
-    const left = brkLeft(s.brk); el.querySelector('b').textContent = clock(Math.ceil(left / 1000) * 1000); el.classList.toggle('up', !left);
-  }), 250);
+    const left = brkLeft(s.brk), v = clock(Math.ceil(left / 1000) * 1000), b = el.querySelector('b'); if (b.textContent !== v) b.textContent = v; el.classList.toggle('up', !left);
+  }), 100);
 
   // ---------------------------------------------------------- tap / double tap
   let last = { k: '', t: 0, snap: null }; const HOLDK = { t: null, b: null, skip: false };
@@ -158,7 +160,7 @@
     const tbWin = win3 ? `<div class="ls-tbwin${stbOn ? ' stb' : ''}"><i class="ls-tbl">${stbOn ? 'Super TB' : 'Tie-break'}</i>${[0, 1].map(sd => `<button type="button" class="ls-tbv" data-ls="${m.id}" data-k="p${sd}" aria-label="Tie-break point">${tbVal(sd)}</button>`).join('')}</div>` : '';
     const round = AG.ROUND_NAME[m.round] || m.round;
     const f = fmt(m);
-    return `<article class="ls-card ${esc(m.category)} rnd-${esc(m.round)}" id="ls-${esc(m.id)}">
+    return `<article class="ls-card ${esc(m.category)} rnd-${esc(m.round)} lv-${esc(m.level)}" id="ls-${esc(m.id)}">
       <header class="ls-head"><span class="ls-tl"><img class="ls-logo" src="logo.png" alt="Asian Gala"><span class="ls-title lvl-${esc(m.level)}" style="${shine(m.id)}">${esc(m.level)} ${esc(m.category)} · ${esc(round)}</span></span>${(() => { const ps = pointState(m, s); return ps ? `<span class="ls-mp ${ps}">${ps === 'match' ? 'Match point' : 'Set point'}</span>` : ''; })()}${brkHtml(m.id, s)}<button type="button" class="ls-timer" data-lst="${esc(m.id)}" data-run="${s.tm ? 1 : 0}" title="Tap to start · hold 4 s to reset"><img class="ls-st" src="sterling_white.png" alt="Sterling"><b>${tval(s)}</b><span class="ls-hold"></span></button></header>
       <div class="ls-board${win3 ? ' has-tb' : ''}">
         <div class="ls-main">
@@ -195,7 +197,7 @@
       .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start) || a.court.localeCompare(b.court));
     if (!list.length) { wrap.innerHTML = '<p class="panel-note">No semi-finals or finals for this filter.</p>'; return; }
     const days = [...new Set(list.map(m => m.date))];
-    wrap.innerHTML = `<p class="panel-note ls-help">Test · saved on this device only. <b>Tap</b> = +1 · <b>hold a tile 3 s</b> = −1. Hold ↶ 3 s to undo, hold ⟳ 5 s to reset a match, hold ✚ / 🔧 3 s for a medical time-out / technical break (5 min). Changeover (90 s, after every odd game: 1-0, 2-1, 3-2 …) and set break (3 min) start by themselves 5 s after the score. Hold the break bubble 3 s to close it. Tap PTS to score a point (40 + point = game, serve passes). At 6-6 a tie-break window opens on the right; at one set all, the super tie-break window. Tap a set to fix games. Tap left of the names to change the server. Tap a scoreboard to bring it to the front.</p>` +
+    wrap.innerHTML = `<p class="panel-note ls-help">Test · saved on this device only. <b>Tap</b> = +1 · <b>hold a tile 3 s</b> = −1. Hold ↶ 3 s to undo, hold ⟳ 5 s to reset a match, hold ✚ / 🔧 3 s for a medical time-out / technical break (5 min). Changeover (90 s after every odd game; 30 s at 1-0 in the 2nd and 3rd set) and set break (3 min) start by themselves 5 s after the score. Hold the break bubble 3 s to close it. Tap PTS to score a point (40 + point = game, serve passes). At 6-6 a tie-break window opens on the right; at one set all, the super tie-break window. Tap a set to fix games. Tap left of the names to change the server. Tap a scoreboard to bring it to the front.</p>` +
       days.map(d => `<h2 class="ls-day">${esc(U.dayLabel ? U.dayLabel(d) : d)}</h2><div class="ls-grid">${list.filter(m => m.date === d).map(card).join('')}</div>`).join('');
     if (FOCUS) { const fresh = document.querySelector('#liveScoreList #ls-' + CSS.escape(FOCUS.id)), st_ = document.querySelector('#lsFocus .lsf-stage');
       if (fresh && st_) { const ph = document.createElement('div'); ph.className = 'ls-ph'; ph.style.height = fresh.offsetHeight + 'px'; fresh.replaceWith(ph); FOCUS.ph = ph; st_.innerHTML = ''; st_.appendChild(fresh); } }
@@ -238,7 +240,7 @@
     HB = { b, t: setTimeout(() => {
       HB = null; b.classList.remove('holding');
       if ('lsx' in b.dataset) { const s = st(id); s.hist.push(clone(s)); s.brk = null; }
-      else if ('lsk' in b.dataset) { const s = st(id), k = b.dataset.lsk; s.hist.push(clone(s)); s.brk = { k, st: Date.now(), d: BRK[k][1] }; }
+      else if ('lsk' in b.dataset) { const s = st(id), k = b.dataset.lsk; s.hist.push(clone(s)); s.brk = { k, st: snap(s, Date.now()), d: BRK[k][1] }; }
       else if (isR) { ALL[id] = blank(); } else { const s = st(id), p = s.hist.pop(); if (p) Object.assign(s, p); }
       save(); draw(id);
     }, ms) };

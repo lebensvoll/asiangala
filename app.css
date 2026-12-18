@@ -605,3 +605,13 @@ body.view-mobile .ls-brk { padding: 4px 10px; gap: 6px; } body.view-mobile .ls-b
 /* more room between the Bullpadel serve logo and the names */
 .ls-srv { margin-right: 16px; } body.view-mobile .ls-srv { margin-right: 6px; } @media (max-width: 640px) { .ls-srv { margin-right: 6px; } }
 .ls-srv { margin-right: 0; } .ls-names { padding-left: 18px; } body.view-mobile .ls-names { padding-left: 6px; } @media (max-width: 640px) { .ls-names { padding-left: 6px; } }
+/* point tiles in the level's metal (same as the title) */
+.ls-card.lv-Amateur .ls-pts:not(.idle) { background: linear-gradient(160deg,#fffbea 0%,#f6efd6 45%,#e6dcbc 75%,#fbf6e4 100%); box-shadow: 0 0 14px -4px rgba(255,246,214,.45); }
+.ls-card.lv-Advanced .ls-pts:not(.idle) { background: linear-gradient(160deg,#ffffff 0%,#eef3f8 40%,#c9d3dd 70%,#f4f7fa 100%); box-shadow: 0 0 14px -4px rgba(220,230,240,.4); }
+.ls-card.lv-Pro .ls-pts:not(.idle) { background: linear-gradient(160deg,#fff3c4 0%,#f6d77e 40%,#d9a842 70%,#f8de92 100%); }
+/* time is up: the whole break line glows gold like TIME */
+.ls-brk.up .ls-bl, .ls-brk.up b, .ls-brk.up .ls-up { color: #fff4d6 !important; opacity: 1 !important; text-shadow: 0 0 10px rgba(242,194,107,.95), 0 0 2px rgba(242,194,107,.8); }
+/* break name same size as TIME */
+.ls-bl, #lsFocus .ls-bl { font-size: 22px; opacity: 1; }
+body.view-mobile .ls-bl, body.view-mobile .ls-brk .ls-up { font-size: 15px; }
+@media (max-width: 640px) { .ls-bl, #lsFocus .ls-bl { font-size: 15px; } }
