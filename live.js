@@ -100,6 +100,12 @@
     if (isStb(m, i) || inTb(m, s, i)) return isStb(m, i) ? String(s.g[i][side]) : String(s.p[side]);
     return PTS[s.p[side]];
   }
+  // title shimmer: slow, direction/angle picked per match (stable across re-renders, no restart)
+  function shine(id) {
+    let h = 2166136261; for (const c of String(id)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995) >>> 0;
+    const dur = 13 + (h % 5), ang = (h >>> 3) % 360, path = 1 + ((h >>> 5) % 4);
+    return `--ang:${ang}deg;animation:ls-sh${path} ${dur}s ease-in-out ${-((Date.now() / 1000) % (dur * 2)).toFixed(2)}s infinite alternate`;
+  }
   function card(m) {
     const s = st(m.id), i = cur(m, s), done = over(m, s), sw = setsWon(m, s);
     const win = done ? (sw[0] > sw[1] ? 0 : 1) : -1;
@@ -129,7 +135,7 @@
     const round = AG.ROUND_NAME[m.round] || m.round;
     const f = fmt(m);
     return `<article class="ls-card ${esc(m.category)} rnd-${esc(m.round)}" id="ls-${esc(m.id)}">
-      <header class="ls-head"><span class="ls-tl"><img class="ls-logo" src="logo.png" alt="Asian Gala"><span class="ls-title lvl-${esc(m.level)}">${esc(m.level)} ${esc(m.category)} · ${esc(round)}</span></span>${(() => { const ps = pointState(m, s); return ps ? `<span class="ls-mp ${ps}">${ps === 'match' ? 'Match point' : 'Set point'}</span>` : ''; })()}<button type="button" class="ls-timer" data-lst="${esc(m.id)}" data-run="${s.tm ? 1 : 0}" title="Tap to start · hold 4 s to reset"><img class="ls-st" src="sterling_white.png" alt="Sterling"><b>${tval(s)}</b><span class="ls-hold"></span></button></header>
+      <header class="ls-head"><span class="ls-tl"><img class="ls-logo" src="logo.png" alt="Asian Gala"><span class="ls-title lvl-${esc(m.level)}" style="${shine(m.id)}">${esc(m.level)} ${esc(m.category)} · ${esc(round)}</span></span>${(() => { const ps = pointState(m, s); return ps ? `<span class="ls-mp ${ps}">${ps === 'match' ? 'Match point' : 'Set point'}</span>` : ''; })()}<button type="button" class="ls-timer" data-lst="${esc(m.id)}" data-run="${s.tm ? 1 : 0}" title="Tap to start · hold 4 s to reset"><img class="ls-st" src="sterling_white.png" alt="Sterling"><b>${tval(s)}</b><span class="ls-hold"></span></button></header>
       <div class="ls-board${win3 ? ' has-tb' : ''}">
         <div class="ls-main">
           <div class="ls-cols"><span></span><span></span><span class="ls-sets">${ks.map(k => `<i>S${k + 1}</i>`).join('')}</span><i class="ls-pl">PTS</i></div>
@@ -137,7 +143,7 @@
         </div>${tbWin}
       </div>
       <footer class="ls-foot"><span class="ls-fmt">${esc(f.label || '')}${done ? ' · <b>Match finished</b>' : ''}</span>
-        <span class="ls-tools"><button type="button" class="ls-ico" data-lsu="${m.id}" title="Undo" aria-label="Undo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 7H4V2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.6 7A8 8 0 1 1 4 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button type="button" class="ls-ico" data-lsr="${m.id}" title="Reset match" aria-label="Reset match"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></button></span></footer>
+        <span class="ls-tools"><button type="button" class="ls-ico" data-lsu="${m.id}" title="Hold 3 s to undo" aria-label="Undo (hold 3 seconds)"><svg class="ls-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 7H4V2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.6 7A8 8 0 1 1 4 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button type="button" class="ls-ico" data-lsr="${m.id}" title="Hold 5 s to reset the match" aria-label="Reset match (hold 5 seconds)"><svg class="ls-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></button></span></footer>
     </article>`;
   }
   function draw(id) {
@@ -152,7 +158,7 @@
       .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start) || a.court.localeCompare(b.court));
     if (!list.length) { wrap.innerHTML = '<p class="panel-note">No semi-finals or finals for this filter.</p>'; return; }
     const days = [...new Set(list.map(m => m.date))];
-    wrap.innerHTML = `<p class="panel-note ls-help">Test · saved on this device only. <b>Tap</b> = +1 · <b>double tap</b> = −1. Tap PTS to score a point (40 + point = game, serve passes). At 6-6 a tie-break window opens on the right; at one set all, the super tie-break window. Tap a set to fix games. Tap left of the names to change the server. Tap a scoreboard to bring it to the front.</p>` +
+    wrap.innerHTML = `<p class="panel-note ls-help">Test · saved on this device only. <b>Tap</b> = +1 · <b>double tap</b> = −1. Hold ↶ 3 s to undo, hold ⟳ 5 s to reset a match. Tap PTS to score a point (40 + point = game, serve passes). At 6-6 a tie-break window opens on the right; at one set all, the super tie-break window. Tap a set to fix games. Tap left of the names to change the server. Tap a scoreboard to bring it to the front.</p>` +
       days.map(d => `<h2 class="ls-day">${esc(U.dayLabel ? U.dayLabel(d) : d)}</h2><div class="ls-grid">${list.filter(m => m.date === d).map(card).join('')}</div>`).join('');
     if (FOCUS) { const fresh = document.querySelector('#liveScoreList #ls-' + CSS.escape(FOCUS.id)), st_ = document.querySelector('#lsFocus .lsf-stage');
       if (fresh && st_) { const ph = document.createElement('div'); ph.className = 'ls-ph'; ph.style.height = fresh.offsetHeight + 'px'; fresh.replaceWith(ph); FOCUS.ph = ph; st_.innerHTML = ''; st_.appendChild(fresh); } }
@@ -166,15 +172,23 @@
       if (k[0] === 'p') { const side = +k[1]; tap(id, k, (m, s) => point(m, s, side), (m, s) => unpoint(m, s, side)); return; }
       if (k[0] === 'g') { const i = +k[1], side = +k[2]; tap(id, k, (m, s) => game(m, s, i, side, 1), (m, s) => game(m, s, i, side, -1)); return; }
     }
-    const u = e.target.closest('[data-lsu]');
-    if (u) { const s = st(u.dataset.lsu), p = s.hist.pop(); if (p) Object.assign(s, p); save(); draw(u.dataset.lsu); return; }
-    const r = e.target.closest('[data-lsr]');
-    if (r) {
-      if (r.dataset.sure) { ALL[r.dataset.lsr] = blank(); save(); draw(r.dataset.lsr); return; }
-      r.dataset.sure = '1'; r.classList.add('arm'); r.title = 'Tap again to reset';
-      setTimeout(() => { if (r.isConnected) { delete r.dataset.sure; r.classList.remove('arm'); r.title = 'Reset match'; } }, 2500);
-    }
   });
+  // ---------------------------------------------------------- hold to confirm: Undo 3 s, Reset 5 s
+  let HB = null;
+  document.addEventListener('pointerdown', e => {
+    const b = e.target.closest('[data-lsu], [data-lsr]'); if (!b) return;
+    const isR = 'lsr' in b.dataset, ms = isR ? 5000 : 3000, id = isR ? b.dataset.lsr : b.dataset.lsu;
+    b.style.setProperty('--hold', ms + 'ms'); b.classList.add('holding');
+    HB = { b, t: setTimeout(() => {
+      HB = null; b.classList.remove('holding');
+      if (isR) { ALL[id] = blank(); } else { const s = st(id), p = s.hist.pop(); if (p) Object.assign(s, p); }
+      save(); draw(id);
+    }, ms) };
+  });
+  const stopHB = () => { if (HB) { clearTimeout(HB.t); HB.b.classList.remove('holding'); HB = null; } };
+  ['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, stopHB, true));
+  document.addEventListener('pointerleave', e => { if (HB && e.target === HB.b) stopHB(); }, true);
+  document.addEventListener('contextmenu', e => { if (e.target.closest('.ls-ico')) e.preventDefault(); });
   // ---------------------------------------------------------- focus mode
   let FOCUS = null;
   function overlay() {
