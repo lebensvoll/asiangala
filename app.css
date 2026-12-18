@@ -519,3 +519,11 @@ body.view-mobile .ls-tbl { font-size: 9px; letter-spacing: .04em; }
 body.view-mobile .ls-timer b { font-size: 18px; } body.view-mobile .ls-mp { font-size: 13px; padding: 4px 10px; }
 body.view-mobile .ls-head { flex-direction: row; flex-wrap: wrap; align-items: center; }
 @media (max-width: 640px) { .ls-timer b, #lsFocus .ls-timer b { font-size: 18px; } .ls-mp, #lsFocus .ls-mp { font-size: 13px; padding: 4px 10px; } .ls-head { flex-direction: row; flex-wrap: wrap; align-items: center; } }
+/* timer: no bubble, no icon, Sterling logo on the left */
+.ls-timer { background: none; border: 0; box-shadow: none; padding: 4px 2px; gap: 12px; border-radius: 6px; }
+.ls-timer[data-run="1"] { border: 0; }
+.ls-timer b { font-size: 28px; }
+.ls-st { height: 26px; width: auto; display: block; opacity: .9; }
+#lsFocus .ls-st { height: 32px; } #lsFocus .ls-timer b { font-size: 34px; }
+body.view-mobile .ls-st { height: 18px; }
+@media (max-width: 640px) { .ls-st, #lsFocus .ls-st { height: 18px; } }
