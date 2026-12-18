@@ -95,7 +95,7 @@
         return `<button type="button" class="ls-set${k === i && !done ? ' now' : ''}${lost ? ' lost' : ''}${shown ? '' : ' off'}" data-ls="${m.id}" data-k="g${k}${side}" aria-label="Set ${k + 1}${isStb(m, k) ? ' super tie-break' : ''}">${shown ? v : ''}</button>`;
       }).join('');
       return `<div class="ls-row${win === side ? ' win' : win >= 0 ? ' lose' : ''}">
-        <button type="button" class="ls-srv" data-ls="${m.id}" data-k="srv${side}" aria-label="Serve">${s.srv === side + 1 && !done ? '🎾' : ''}</button>
+        <button type="button" class="ls-srv" data-ls="${m.id}" data-k="srv${side}" aria-label="Serve">${s.srv === side + 1 && !done ? '<img class="ls-bp" src="bullpadel_white.png" alt="Serving">' : ''}</button>
         <div class="ls-names">${names(side ? m.side2 : m.side1).map(n => `<span>${esc(n)}</span>`).join('')}</div>
         <div class="ls-sets">${cells}</div>
         <button type="button" class="ls-pts${tb ? ' tb' : ''}" data-ls="${m.id}" data-k="p${side}" aria-label="Point">${done ? (win === side ? '✓' : '') : esc(ptsLabel(m, s, side))}</button>
@@ -104,7 +104,7 @@
     const round = AG.ROUND_NAME[m.round] || m.round;
     const f = fmt(m);
     return `<article class="ls-card ${esc(m.category)}" id="ls-${esc(m.id)}">
-      <header class="ls-head"><span class="ls-title">${esc(m.level)} ${esc(m.category)} · ${esc(round)}</span><span class="ls-when">${esc(U.shortDay(m.date))} · ${esc(m.start)} · ${esc(m.court)}</span></header>
+      <header class="ls-head"><span class="ls-tl"><img class="ls-logo" src="logo.png" alt="Asian Gala"><span class="ls-title">${esc(m.level)} ${esc(m.category)} · ${esc(round)}</span></span><span class="ls-when">${esc(U.shortDay(m.date))} · ${esc(m.start)} · ${esc(m.court)}</span></header>
       <div class="ls-board">
         <div class="ls-cols"><span></span><span></span><span class="ls-sets">${[0, 1, 2].map(k => `<i>${isStb(m, k) ? 'STB' : 'S' + (k + 1)}</i>`).join('')}</span><i class="ls-pl">${tb ? (isStb(m, i) ? 'STB' : 'TB') : 'PTS'}</i></div>
         ${row(0)}${row(1)}
@@ -127,6 +127,8 @@
     const days = [...new Set(list.map(m => m.date))];
     wrap.innerHTML = `<p class="panel-note ls-help">Test · saved on this device only. <b>Tap</b> = +1 · <b>double tap</b> = −1. Tap PTS to score a point (40 + point = game, serve passes). Tap a set to fix games. Tap the ball column to change the server.</p>` +
       days.map(d => `<h2 class="ls-day">${esc(U.dayLabel ? U.dayLabel(d) : d)}</h2><div class="ls-grid">${list.filter(m => m.date === d).map(card).join('')}</div>`).join('');
+    if (FOCUS) { const fresh = document.querySelector('#liveScoreList #ls-' + CSS.escape(FOCUS.id)), st_ = document.querySelector('#lsFocus .lsf-stage');
+      if (fresh && st_) { const ph = document.createElement('div'); ph.className = 'ls-ph'; ph.style.height = fresh.offsetHeight + 'px'; fresh.replaceWith(ph); FOCUS.ph = ph; st_.innerHTML = ''; st_.appendChild(fresh); } }
   }
 
   document.addEventListener('click', e => {
@@ -146,6 +148,37 @@
       setTimeout(() => { if (r.isConnected) { delete r.dataset.sure; r.classList.remove('arm'); r.title = 'Reset match'; } }, 2500);
     }
   });
+  // ---------------------------------------------------------- focus mode
+  let FOCUS = null;
+  function overlay() {
+    let o = document.getElementById('lsFocus');
+    if (!o) {
+      o = document.createElement('div'); o.id = 'lsFocus';
+      o.innerHTML = '<div class="lsf-shade"><i></i><i></i><i></i></div><div class="lsf-stage"></div><button type="button" class="lsf-close" aria-label="Close">×</button>';
+      document.body.appendChild(o);
+      o.addEventListener('click', e => { if (!e.target.closest('.ls-card') || e.target.closest('.lsf-close')) closeFocus(); });
+    }
+    return o;
+  }
+  function openFocus(id) {
+    const el = document.getElementById('ls-' + id); if (!el) return;
+    const o = overlay(), ph = document.createElement('div');
+    ph.className = 'ls-ph'; ph.style.height = el.offsetHeight + 'px'; el.replaceWith(ph);
+    o.querySelector('.lsf-stage').appendChild(el); FOCUS = { id, ph };
+    document.body.classList.add('ls-focusing'); requestAnimationFrame(() => o.classList.add('on'));
+  }
+  function closeFocus() {
+    const o = document.getElementById('lsFocus'); if (!o || !FOCUS) return;
+    const { id, ph } = FOCUS; FOCUS = null; o.classList.remove('on'); document.body.classList.remove('ls-focusing');
+    setTimeout(() => { const el = document.querySelector('#lsFocus #ls-' + CSS.escape(id)); if (el && ph.isConnected) ph.replaceWith(el); else { if (el) el.remove(); if (ph.isConnected) ph.remove(); } }, 380);
+  }
+  document.addEventListener('click', e => {
+    const c = e.target.closest('.ls-card');
+    if (!c || e.target.closest('button') || FOCUS) return;
+    openFocus(c.id.slice(3));
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && FOCUS) closeFocus(); });
+
   // no double-tap zoom on the scoreboard
   document.addEventListener('dblclick', e => { if (e.target.closest('.ls-card')) e.preventDefault(); });
 
