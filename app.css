@@ -755,3 +755,6 @@ body.view-mobile .sched-day b, body.view-mobile .sched-day span { font-size: 10p
 .topbar-controls .brand-partners img[src^="bullpadel"] { flex: 0 0 29%; width: 29%; }
 .topbar-controls .brand-partners img[src^="sterling"] { flex: 0 0 62%; width: 62%; }
 .topbar-controls .brand-partners i { height: 28px !important; flex: 0 0 1px; }
+/* LIVE line: LIVE, date and clock in one font, one size, caps; date in the clock's gold */
+.data-note.live > b, .data-note.live .live-date, .data-note.live #liveClock { font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+.data-note.live .live-date { color: var(--lime-text); margin: 0 4px; }
