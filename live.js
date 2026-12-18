@@ -1,0 +1,156 @@
+/* =====================================================================
+   ASIAN GALA — "Live score" tab (admin only, test). Big scoreboards for the
+   semi-finals and finals, scored by hand.
+   Tap a cell = +1, double tap = −1 (the first tap is undone).
+   Points: 0 · 15 · 30 · 40 (golden point) — one more tap wins the game:
+   games +1, points reset, serve passes to the other pair.
+   At 6-6: tie-break to 7 (win by 2); super tie-break to 10 in the decider
+   when the format says so. Tap the ball column to give the serve.
+   State is saved on this device only (localStorage), per match.
+   ===================================================================== */
+(function () {
+  const AG = window.AG, U = AG.util, esc = U.esc;
+  const KEY = 'ag-live-score';
+  const ROUNDS = ['SF', '3P', 'F'];
+  const PTS = ['0', '15', '30', '40'];
+  let ALL = {}; try { ALL = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ALL)); } catch (e) {} };
+  const blank = () => ({ g: [[0, 0], [0, 0], [0, 0]], p: [0, 0], srv: 1, hist: [] });
+  const st = id => (ALL[id] = ALL[id] || blank());
+  const clone = s => JSON.parse(JSON.stringify({ g: s.g, p: s.p, srv: s.srv }));
+
+  // ---------------------------------------------------------- scoring rules
+  const fmt = m => m.fmt || AG.formatOf(m);
+  const need = m => (fmt(m).sets === 3 ? 2 : 1);
+  const isStb = (m, i) => i === 2 && fmt(m).decider === 'mtb';
+  function setDone(m, s, i) {
+    const [a, b] = s.g[i], hi = Math.max(a, b), d = Math.abs(a - b);
+    if (isStb(m, i)) return hi >= 10 && d >= 2;
+    return (hi >= 6 && d >= 2) || hi === 7;
+  }
+  function setsWon(m, s) {
+    const w = [0, 0];
+    for (let i = 0; i < 3; i++) if (setDone(m, s, i)) w[s.g[i][0] > s.g[i][1] ? 0 : 1]++;
+    return w;
+  }
+  const over = (m, s) => Math.max(...setsWon(m, s)) >= need(m);
+  function cur(m, s) { for (let i = 0; i < 3; i++) if (!setDone(m, s, i)) return i; return 2; }
+  const inTb = (m, s, i) => !isStb(m, i) && s.g[i][0] === 6 && s.g[i][1] === 6;
+
+  function point(m, s, side) {            // side 0/1
+    if (over(m, s)) return;
+    const i = cur(m, s), o = 1 - side;
+    if (isStb(m, i)) {                   // super tie-break: points are the set score
+      s.g[i][side]++; const t = s.g[i][0] + s.g[i][1]; if (t % 2 === 1) s.srv = 3 - s.srv; return;
+    }
+    if (inTb(m, s, i)) {
+      s.p[side]++; const [a, b] = s.p, t = a + b;
+      if (Math.max(a, b) >= 7 && Math.abs(a - b) >= 2) { s.g[i][side]++; s.p = [0, 0]; s.srv = 3 - s.srv; }
+      else if (t % 2 === 1) s.srv = 3 - s.srv;
+      return;
+    }
+    if (s.p[side] < 3) { s.p[side]++; return; }
+    s.g[i][side]++; s.p = [0, 0]; s.srv = 3 - s.srv;   // golden point: 40 + point = game
+    void o;
+  }
+  function unpoint(m, s, side) {
+    const i = cur(m, s);
+    if (isStb(m, i)) { if (s.g[i][side] > 0) s.g[i][side]--; return; }
+    if (s.p[side] > 0) s.p[side]--;
+  }
+  function game(m, s, i, side, d) { s.g[i][side] = Math.max(0, s.g[i][side] + d); s.p = [0, 0]; }
+
+  // ---------------------------------------------------------- tap / double tap
+  let last = { k: '', t: 0, snap: null };
+  function tap(id, k, inc, dec) {
+    const m = AG.APP.matchById[id], s = st(id), now = Date.now();
+    if (last.k === id + k && now - last.t < 330 && last.snap) {
+      Object.assign(s, last.snap); dec(m, s); last = { k: '', t: 0, snap: null };
+    } else {
+      s.hist.push(clone(s)); if (s.hist.length > 200) s.hist.shift();
+      last = { k: id + k, t: now, snap: clone(s) }; inc(m, s);
+    }
+    save(); draw(id);
+  }
+
+  // ---------------------------------------------------------- render
+  const names = side => {
+    if (side && side.team) { const t = side.team; return (t.p1 || t.p2) ? [t.p1, t.p2].filter(Boolean) : [t.name]; }
+    return [side && side.label ? side.label : 'TBD'];
+  };
+  function ptsLabel(m, s, side) {
+    const i = cur(m, s);
+    if (over(m, s)) return '';
+    if (isStb(m, i) || inTb(m, s, i)) return isStb(m, i) ? String(s.g[i][side]) : String(s.p[side]);
+    return PTS[s.p[side]];
+  }
+  function card(m) {
+    const s = st(m.id), i = cur(m, s), done = over(m, s), sw = setsWon(m, s);
+    const win = done ? (sw[0] > sw[1] ? 0 : 1) : -1;
+    const tb = !done && (isStb(m, i) || inTb(m, s, i));
+    const row = side => {
+      const cells = [0, 1, 2].map(k => {
+        const shown = k <= i || s.g[k][0] + s.g[k][1] > 0;
+        const v = s.g[k][side], lost = setDone(m, s, k) && v < s.g[k][1 - side];
+        return `<button type="button" class="ls-set${k === i && !done ? ' now' : ''}${lost ? ' lost' : ''}${shown ? '' : ' off'}" data-ls="${m.id}" data-k="g${k}${side}" aria-label="Set ${k + 1}${isStb(m, k) ? ' super tie-break' : ''}">${shown ? v : ''}</button>`;
+      }).join('');
+      return `<div class="ls-row${win === side ? ' win' : win >= 0 ? ' lose' : ''}">
+        <button type="button" class="ls-srv" data-ls="${m.id}" data-k="srv${side}" aria-label="Serve">${s.srv === side + 1 && !done ? '🎾' : ''}</button>
+        <div class="ls-names">${names(side ? m.side2 : m.side1).map(n => `<span>${esc(n)}</span>`).join('')}</div>
+        <div class="ls-sets">${cells}</div>
+        <button type="button" class="ls-pts${tb ? ' tb' : ''}" data-ls="${m.id}" data-k="p${side}" aria-label="Point">${done ? (win === side ? '✓' : '') : esc(ptsLabel(m, s, side))}</button>
+      </div>`;
+    };
+    const round = AG.ROUND_NAME[m.round] || m.round;
+    const f = fmt(m);
+    return `<article class="ls-card ${esc(m.category)}" id="ls-${esc(m.id)}">
+      <header class="ls-head"><span class="ls-title">${esc(m.level)} ${esc(m.category)} · ${esc(round)}</span><span class="ls-when">${esc(U.shortDay(m.date))} · ${esc(m.start)} · ${esc(m.court)}</span></header>
+      <div class="ls-board">
+        <div class="ls-cols"><span></span><span></span><span class="ls-sets">${[0, 1, 2].map(k => `<i>${isStb(m, k) ? 'STB' : 'S' + (k + 1)}</i>`).join('')}</span><i class="ls-pl">${tb ? (isStb(m, i) ? 'STB' : 'TB') : 'PTS'}</i></div>
+        ${row(0)}${row(1)}
+      </div>
+      <footer class="ls-foot"><span class="ls-fmt">${esc(f.label || '')}${done ? ' · <b>Match finished</b>' : ''}</span>
+        <span class="ls-tools"><button type="button" class="adm-btn" data-lsu="${m.id}">↶ Undo</button><button type="button" class="adm-btn" data-lsr="${m.id}">Reset</button></span></footer>
+    </article>`;
+  }
+  function draw(id) {
+    const el = document.getElementById('ls-' + id), m = AG.APP.matchById[id];
+    if (el && m) el.outerHTML = card(m);
+  }
+  function render() {
+    const wrap = document.getElementById('liveScoreList'); if (!wrap) return;
+    const F = AG.FILTER;
+    const today = U.bkkDate ? U.bkkDate(new Date()) : new Date().toISOString().slice(0, 10);
+    const list = AG.APP.matches.filter(m => ROUNDS.includes(m.round) && m.date > today && (F.level === 'All' || m.level === F.level) && (F.cat === 'All' || m.category === F.cat))
+      .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start) || a.court.localeCompare(b.court));
+    if (!list.length) { wrap.innerHTML = '<p class="panel-note">No semi-finals or finals for this filter.</p>'; return; }
+    const days = [...new Set(list.map(m => m.date))];
+    wrap.innerHTML = `<p class="panel-note ls-help">Test · saved on this device only. <b>Tap</b> = +1 · <b>double tap</b> = −1. Tap PTS to score a point (40 + point = game, serve passes). Tap a set to fix games. Tap the ball column to change the server.</p>` +
+      days.map(d => `<h2 class="ls-day">${esc(U.dayLabel ? U.dayLabel(d) : d)}</h2><div class="ls-grid">${list.filter(m => m.date === d).map(card).join('')}</div>`).join('');
+  }
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-ls]');
+    if (b) {
+      const id = b.dataset.ls, k = b.dataset.k;
+      if (k.startsWith('srv')) { const s = st(id); s.hist.push(clone(s)); s.srv = +k[3] + 1; save(); draw(id); return; }
+      if (k[0] === 'p') { const side = +k[1]; tap(id, k, (m, s) => point(m, s, side), (m, s) => unpoint(m, s, side)); return; }
+      if (k[0] === 'g') { const i = +k[1], side = +k[2]; tap(id, k, (m, s) => game(m, s, i, side, 1), (m, s) => game(m, s, i, side, -1)); return; }
+    }
+    const u = e.target.closest('[data-lsu]');
+    if (u) { const s = st(u.dataset.lsu), p = s.hist.pop(); if (p) Object.assign(s, p); save(); draw(u.dataset.lsu); return; }
+    const r = e.target.closest('[data-lsr]');
+    if (r) {
+      if (r.dataset.sure) { ALL[r.dataset.lsr] = blank(); save(); draw(r.dataset.lsr); return; }
+      r.dataset.sure = '1'; r.textContent = 'Sure? tap again'; r.classList.add('primary');
+      setTimeout(() => { if (r.isConnected) { delete r.dataset.sure; r.textContent = 'Reset'; r.classList.remove('primary'); } }, 2500);
+    }
+  });
+  // no double-tap zoom on the scoreboard
+  document.addEventListener('dblclick', e => { if (e.target.closest('.ls-card')) e.preventDefault(); });
+
+  const prevRefresh = AG.afterRefresh, prevInit = AG.afterInit;
+  AG.afterRefresh = () => { if (prevRefresh) prevRefresh(); render(); };
+  AG.afterInit = () => { if (prevInit) prevInit(); render(); };
+  document.addEventListener('click', e => { if (e.target.closest('#levelFilter .pill-btn, #categoryFilter .pill-btn, .tab-btn[data-tab="live"]')) setTimeout(render, 0); });
+})();
