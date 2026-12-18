@@ -663,3 +663,44 @@ body.view-mobile .ls-bl, body.view-mobile .ls-brk .ls-up { font-size: 15px; }
 }
 body.view-mobile .sched-wrap { grid-template-columns: 74px minmax(0, 1fr); gap: 0 10px; }
 body.view-mobile .sched-day { padding: 10px 8px; } body.view-mobile .sched-day b { font-size: 16px; } body.view-mobile .sched-day span { font-size: 11px; }
+/* header: dates/levels line hidden (kept in the markup); title as tall as the logo */
+.brand-sub { display: none !important; }
+.brand-title { font-size: 76px !important; line-height: .9 !important; margin: 0 !important; letter-spacing: .01em; }
+@media (max-width: 640px) { .brand-title { font-size: 52px !important; } }
+body.view-mobile .brand-title { font-size: 52px !important; }
+/* partner logos right of the title */
+.brand-partners { display: flex; align-items: center; gap: 18px; margin-left: 22px; flex-shrink: 0; }
+.brand-partners img { display: block; width: auto; opacity: .92; filter: drop-shadow(0 2px 6px rgba(0,0,0,.45)); }
+.brand-partners img[src^="bullpadel"] { height: 44px; }
+.brand-partners img[src^="sterling"] { height: 34px; }
+.brand-partners i { width: 1px; height: 40px; background: rgba(217,178,90,.35); }
+/* view toggle: small icon switch */
+.view-toggle { padding: 3px; gap: 2px; border-radius: 999px; }
+.view-toggle button { display: grid; place-items: center; width: 34px; height: 28px; padding: 0; border-radius: 999px; }
+.view-toggle button svg { display: block; }
+@media (max-width: 900px) { .brand-partners { gap: 12px; margin-left: 14px; } .brand-partners img[src^="bullpadel"] { height: 34px; } .brand-partners img[src^="sterling"] { height: 26px; } .brand-partners i { height: 30px; } }
+@media (max-width: 640px) {
+  .brand-partners { gap: 8px; margin-left: 8px; } .brand-partners img[src^="bullpadel"] { height: 24px; } .brand-partners img[src^="sterling"] { height: 17px; } .brand-partners i { height: 22px; }
+  .view-toggle button { width: 28px; height: 24px; } .view-toggle button svg { width: 15px; height: 15px; }
+}
+body.view-mobile .brand-partners { gap: 8px; margin-left: 8px; } body.view-mobile .brand-partners img[src^="bullpadel"] { height: 24px; } body.view-mobile .brand-partners img[src^="sterling"] { height: 17px; } body.view-mobile .brand-partners i { height: 22px; }
+body.view-mobile .view-toggle button { width: 28px; height: 24px; }
+/* day tabs: one horizontal row, like browser tabs */
+.sched-wrap { display: block !important; }
+.sched-days { position: static; flex-direction: row; gap: 4px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid rgba(217,178,90,.35); margin-bottom: 16px; }
+.sched-days::-webkit-scrollbar { display: none; }
+.sched-day { flex: 1 0 auto; min-width: 84px; align-items: center; text-align: center; padding: 10px 12px 9px; border-radius: 12px 12px 0 0; border: 1px solid rgba(217,178,90,.16); border-bottom: 0; }
+.sched-day.on { background: linear-gradient(180deg, rgba(217,178,90,.2), rgba(217,178,90,.05)); box-shadow: inset 0 3px 0 var(--gold); }
+.sched-pane { border-left: 0 !important; padding-left: 0 !important; }
+@media (max-width: 640px) { .sched-day { min-width: 56px; padding: 8px 6px 7px; } }
+body.view-mobile .sched-day { min-width: 56px; padding: 8px 6px 7px; }
+/* mobile header: title fits next to the logos */
+@media (max-width: 640px) { .brand-title { font-size: 34px !important; } .brand-logo { height: 46px; } }
+body.view-mobile .brand-title { font-size: 34px !important; } body.view-mobile .brand-logo { height: 46px; }
+/* live bar: date + clock only (details hidden, kept in markup) */
+.data-note.live .data-note-detail { display: none; }
+.data-note.live .live-date { font-weight: 700; color: var(--text-primary); margin: 0 2px 0 4px; }
+/* programme line: tickets button on the right */
+.tl-event { display: flex; align-items: center; }
+.tl-event .ev-tickets { margin-left: auto; flex-shrink: 0; padding: 7px 14px; border-radius: 999px; background: var(--goldgrad); background-size: 220% 100%; color: #140f05 !important; font-weight: 800; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; white-space: nowrap; box-shadow: 0 4px 14px rgba(217,178,90,.3); }
+.tl-event .ev-tickets:hover { filter: brightness(1.1); }

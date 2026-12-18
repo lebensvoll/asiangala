@@ -17,7 +17,7 @@ const PROGRAMME = [
   { date: '2026-12-19', start: '16:00', end: '16:45', type: 'Show', title: 'Bullpadel Fashion Show' },
   { date: '2026-12-20', start: '16:00', end: '16:45', type: 'Show', title: 'Bullpadel Fashion Show' },
   { date: '2026-12-20', start: '18:45', type: 'Ceremony', title: 'Awards Ceremony' },
-  { date: '2026-12-20', start: '20:00', end: '01:00', type: 'Party', title: 'After Party with Henri PFR · Tomorrowland DJ @ Spectrum rooftop / Hyatt Regency Bangkok Sukhumvit' },
+  { date: '2026-12-20', start: '20:00', end: '01:00', type: 'Party', title: 'After Party with Henri PFR · Tomorrowland DJ @ Spectrum rooftop / Hyatt Regency Bangkok Sukhumvit', tickets: 'https://www.ticketmelon.com/Asian-Gala-Bangkok/asian-gala-2026' },
 ];
 const TAB_KEY = { teams: 'Team ID', matches: 'Match ID', rules: 'Parameter' };
 const LEVELS = ['Amateur', 'Advanced', 'Pro'];
@@ -358,7 +358,7 @@ function renderDataNote() {
   } else {
     const onCourt = PM.filter(m => m.status === 'In Progress').length;
     el.className = 'data-note live';
-    el.innerHTML = `<span class="dot"></span> <b>LIVE</b> <span id="liveClock">${bkkTime(now)}</span><span class="data-note-detail"> &middot; Bangkok time &middot; ${played} of ${all} played${onCourt ? ' &middot; ' + onCourt + ' on court' : ''}</span>${src}`;
+    el.innerHTML = `<span class="dot"></span> <b>LIVE</b> <span class="live-date">${+bkkDate(now).slice(8)} Dec</span> <span id="liveClock">${bkkTime(now)}</span><span class="data-note-detail"> &middot; Bangkok time &middot; ${played} of ${all} played${onCourt ? ' &middot; ' + onCourt + ' on court' : ''}</span>${src}`;
     clockTimer = setInterval(() => { const n = new Date(); if (n > CONFIG.end) return renderDataNote(); const c = document.getElementById('liveClock'); if (c) c.textContent = bkkTime(n); }, 1000);
   }
 }
@@ -405,7 +405,7 @@ function renderSchedule() {
     const byT = {}; list.forEach(m => { (byT[m.start] = byT[m.start] || []).push(m); });
     const evs = f ? [] : PROGRAMME.filter(p => p.date === d && !hiddenDay(p));
     evs.forEach(p => { (byT[p.start] = byT[p.start] || []); });
-    const blocks = Object.keys(byT).sort().map(t => !byT[t].length ? evs.filter(p => p.start === t).map(p => `<div class="tl-event ${esc(p.type)}"><span class="ev-time">${esc(p.start)}</span><span class="ev-type">${esc(p.type)}</span><span>${esc(p.title)}${p.end ? ` &middot; until ${esc(p.end)}` : ''}</span></div>`).join('') : `<div class="slot-head"><b>${esc(t)}</b>${byT[t].length} match${byT[t].length === 1 ? '' : 'es'} &middot; ${esc(Array.from(new Set(byT[t].map(m => m.level + ' ' + String(ROUND_NAME[m.round] || m.round).replace(/^Group\s+/, '')))).join(', '))}</div><div class="slot-grid">${byT[t].map(m => matchCardHtml(m)).join('')}</div>`).join('');
+    const blocks = Object.keys(byT).sort().map(t => !byT[t].length ? evs.filter(p => p.start === t).map(p => `<div class="tl-event ${esc(p.type)}"><span class="ev-time">${esc(p.start)}</span><span class="ev-type">${esc(p.type)}</span><span>${esc(p.title)}${p.end ? ` &middot; until ${esc(p.end)}` : ''}</span>${p.tickets ? `<a class="ev-tickets" href="${esc(p.tickets)}" target="_blank" rel="noopener">Get tickets</a>` : ''}</div>`).join('') : `<div class="slot-head"><b>${esc(t)}</b>${byT[t].length} match${byT[t].length === 1 ? '' : 'es'} &middot; ${esc(Array.from(new Set(byT[t].map(m => m.level + ' ' + String(ROUND_NAME[m.round] || m.round).replace(/^Group\s+/, '')))).join(', '))}</div><div class="slot-grid">${byT[t].map(m => matchCardHtml(m)).join('')}</div>`).join('');
     return `<details class="day-section"${open ? ' open' : ''}><summary class="day-title">${esc(dayLabel(d))}<span class="day-meta">${esc(what)} &middot; from ${esc(list[0].start)} &middot; ${list.length} match${list.length === 1 ? '' : 'es'}${allDone ? ' &middot; done' : ''}</span></summary><div class="tl">${blocks}</div></details>`;
   }).join('') + '</div></div>' + (f ? '' : proSoon());
   wrap.querySelectorAll('.day-section').forEach((el, i) => { el.dataset.sday = dates[i]; if (!f) { el.open = true; el.classList.toggle('on', dates[i] === SCHED_DAY); } });
