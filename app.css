@@ -720,3 +720,14 @@ body.view-mobile .brand-title { font-size: 34px !important; } body.view-mobile .
 @media (max-width: 640px) { .sched-day { flex-direction: column !important; align-items: center !important; gap: 1px !important; } .sched-day b { font-size: 13px !important; } .sched-day span { font-size: 10px !important; } }
 body.view-mobile .sched-day { flex-direction: column !important; align-items: center !important; gap: 1px !important; } body.view-mobile .sched-day b { font-size: 13px !important; } body.view-mobile .sched-day span { font-size: 10px !important; }
 .brand-title { font-size: 60px !important; } @media (max-width: 640px) { .brand-title { font-size: 30px !important; } } body.view-mobile .brand-title { font-size: 30px !important; }
+/* tickets: header pill + one slim line on Sat / Sun */
+.topbar-controls { display: flex; align-items: center; gap: 10px; }
+.top-tickets { padding: 6px 14px; border-radius: 999px; background: var(--goldgrad); background-size: 220% 100%; color: #140f05 !important; font-weight: 800; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; text-decoration: none; white-space: nowrap; box-shadow: 0 4px 14px rgba(217,178,90,.28); }
+.top-tickets:hover { filter: brightness(1.1); }
+.day-tickets { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 16px; padding: 9px 4px 9px 16px; border-radius: 999px; text-decoration: none;
+  border: 1px solid rgba(217,178,90,.28); background: linear-gradient(90deg, rgba(217,178,90,.1), rgba(217,178,90,.02)); }
+.day-tickets span { font-family: 'Anton', sans-serif; font-size: 14px; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
+.day-tickets b { padding: 6px 14px; border-radius: 999px; background: var(--goldgrad); background-size: 220% 100%; color: #140f05; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+.day-tickets:hover b { filter: brightness(1.1); }
+@media (max-width: 640px) { .top-tickets { padding: 5px 10px; font-size: 10px; } .day-tickets span { font-size: 12px; } }
+body.view-mobile .top-tickets { padding: 5px 10px; font-size: 10px; } body.view-mobile .day-tickets span { font-size: 12px; }
