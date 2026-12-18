@@ -358,7 +358,7 @@ function renderDataNote() {
   } else {
     const onCourt = PM.filter(m => m.status === 'In Progress').length;
     el.className = 'data-note live';
-    el.innerHTML = `<span class="dot"></span> <b>LIVE</b> <span class="live-date">${+bkkDate(now).slice(8)} December</span> <span id="liveClock">${bkkTime(now)}</span><span class="data-note-detail"> &middot; Bangkok time &middot; ${played} of ${all} played${onCourt ? ' &middot; ' + onCourt + ' on court' : ''}</span>${src}`;
+    el.innerHTML = `<span class="dot"></span> <b>LIVE</b> <span class="live-date">${+bkkDate(now).slice(8)} Dec</span> <span id="liveClock">${bkkTime(now)}</span><span class="data-note-detail"> &middot; Bangkok time &middot; ${played} of ${all} played${onCourt ? ' &middot; ' + onCourt + ' on court' : ''}</span>${src}`;
     clockTimer = setInterval(() => { const n = new Date(); if (n > CONFIG.end) return renderDataNote(); const c = document.getElementById('liveClock'); if (c) c.textContent = bkkTime(n); }, 1000);
   }
 }
