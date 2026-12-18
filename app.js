@@ -14,8 +14,8 @@ const CONFIG = {
 const TABS = { teams: '1_teams', matches: '2_matches', rules: '3_rules' };
 // Non-match programme items shown in the schedule (edit here)
 const PROGRAMME = [
-  { date: '2026-12-19', start: '16:00', end: '16:45', type: 'Show', title: 'Bullpadel Fashion Show' },
-  { date: '2026-12-20', start: '16:00', end: '16:45', type: 'Show', title: 'Bullpadel Fashion Show' },
+  { date: '2026-12-19', start: '16:00', end: '', endAt: '16:45', type: 'Show', title: 'Bullpadel Fashion Show' },
+  { date: '2026-12-20', start: '16:00', end: '', endAt: '16:45', type: 'Show', title: 'Bullpadel Fashion Show' },
   { date: '2026-12-20', start: '18:45', type: 'Ceremony', title: 'Awards Ceremony' },
   { date: '2026-12-20', start: '20:00', end: '01:00', type: 'Party', title: 'After Party with Henri PFR · Tomorrowland DJ @ Spectrum rooftop / Hyatt Regency Bangkok Sukhumvit', tickets: 'https://www.ticketmelon.com/Asian-Gala-Bangkok/asian-gala-2026' },
 ];
