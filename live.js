@@ -110,7 +110,7 @@
         ${row(0)}${row(1)}
       </div>
       <footer class="ls-foot"><span class="ls-fmt">${esc(f.label || '')}${done ? ' · <b>Match finished</b>' : ''}</span>
-        <span class="ls-tools"><button type="button" class="adm-btn" data-lsu="${m.id}">↶ Undo</button><button type="button" class="adm-btn" data-lsr="${m.id}">Reset</button></span></footer>
+        <span class="ls-tools"><button type="button" class="ls-ico" data-lsu="${m.id}" title="Undo" aria-label="Undo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 7H4V2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.6 7A8 8 0 1 1 4 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button type="button" class="ls-ico" data-lsr="${m.id}" title="Reset match" aria-label="Reset match"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></button></span></footer>
     </article>`;
   }
   function draw(id) {
@@ -142,8 +142,8 @@
     const r = e.target.closest('[data-lsr]');
     if (r) {
       if (r.dataset.sure) { ALL[r.dataset.lsr] = blank(); save(); draw(r.dataset.lsr); return; }
-      r.dataset.sure = '1'; r.textContent = 'Sure? tap again'; r.classList.add('primary');
-      setTimeout(() => { if (r.isConnected) { delete r.dataset.sure; r.textContent = 'Reset'; r.classList.remove('primary'); } }, 2500);
+      r.dataset.sure = '1'; r.classList.add('arm'); r.title = 'Tap again to reset';
+      setTimeout(() => { if (r.isConnected) { delete r.dataset.sure; r.classList.remove('arm'); r.title = 'Reset match'; } }, 2500);
     }
   });
   // no double-tap zoom on the scoreboard
