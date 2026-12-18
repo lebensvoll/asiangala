@@ -771,3 +771,6 @@ details.ls-help > summary::-webkit-details-marker { display: none; }
 details.ls-help > summary::before { content: '▸ '; }
 details.ls-help[open] > summary::before { content: '▾ '; }
 details.ls-help > p { margin: 8px 0 0; }
+/* LIVE at the very bottom, under the credits */
+.foot-live { display: flex; justify-content: center; margin: 10px 0 28px; }
+.foot-live .data-note.in-tabs { margin: 0 !important; }
