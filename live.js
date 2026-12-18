@@ -17,7 +17,7 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ALL)); } catch (e) {} };
   const blank = () => ({ g: [[0, 0], [0, 0], [0, 0]], p: [0, 0], srv: 1, tb: {}, hist: [] });
   const st = id => (ALL[id] = ALL[id] || blank());
-  const clone = s => JSON.parse(JSON.stringify({ g: s.g, p: s.p, srv: s.srv, tb: s.tb || {} }));
+  const clone = s => JSON.parse(JSON.stringify({ g: s.g, p: s.p, srv: s.srv, tb: s.tb || {}, brk: s.brk || null }));
 
   // ---------------------------------------------------------- scoring rules
   const fmt = m => m.fmt || AG.formatOf(m);
@@ -76,6 +76,27 @@
   const tval = s => s.tm ? clock(Date.now() - s.tm) : '00:00';
   setInterval(() => document.querySelectorAll('.ls-timer[data-run="1"] b').forEach(b => { const s = ALL[b.closest('.ls-timer').dataset.lst]; if (s) b.textContent = tval(s); }), 1000);
 
+  // ---------------------------------------------------------- breaks: change of ends 90 s, set break 3 min, medical 5 min, technical 5 min
+  const BRK = { change: ['Change of ends', 90e3], set: ['Set break', 180e3], medical: ['Medical time-out', 300e3], technical: ['Technical break', 300e3] };
+  function autoBrk(m, s, b4, now) {
+    if (s.brk && (s.brk.k === 'medical' || s.brk.k === 'technical') && now < s.brk.st + s.brk.d) return;   // a manual break keeps running
+    if (over(m, s)) { if (s.brk && (s.brk.k === 'change' || s.brk.k === 'set')) s.brk = null; return; }
+    const sw = setsWon(m, s)[0] + setsWon(m, s)[1];
+    if (sw > b4.sw) { s.brk = { k: 'set', st: now + 5000, d: BRK.set[1] }; return; }
+    const i = cur(m, s), gt = s.g[i][0] + s.g[i][1];
+    if (i === b4.i && !isStb(m, i) && gt > b4.gt && gt >= 3 && gt % 2 === 1) s.brk = { k: 'change', st: now + 5000, d: BRK.change[1] };
+  }
+  const brkLeft = b => Math.max(0, b.d - Math.max(0, Date.now() - b.st));
+  function brkHtml(id, s) {
+    const b = s.brk; if (!b || !BRK[b.k]) return '';
+    const left = brkLeft(b);
+    return `<button type="button" class="ls-brk k-${b.k}${left ? '' : ' up'}" data-lsx="${esc(id)}" title="Hold 3 s to close"><span class="ls-bl">${BRK[b.k][0]}</span><b>${clock(Math.ceil(left / 1000) * 1000)}</b><i class="ls-up">Time</i><span class="ls-hold"></span></button>`;
+  }
+  setInterval(() => document.querySelectorAll('.ls-brk').forEach(el => {
+    const s = ALL[el.dataset.lsx]; if (!s || !s.brk) return;
+    const left = brkLeft(s.brk); el.querySelector('b').textContent = clock(Math.ceil(left / 1000) * 1000); el.classList.toggle('up', !left);
+  }), 250);
+
   // ---------------------------------------------------------- tap / double tap
   let last = { k: '', t: 0, snap: null };
   function tap(id, k, inc, dec) {
@@ -84,7 +105,9 @@
       Object.assign(s, last.snap); dec(m, s); last = { k: '', t: 0, snap: null };
     } else {
       s.hist.push(clone(s)); if (s.hist.length > 200) s.hist.shift();
-      last = { k: id + k, t: now, snap: clone(s) }; inc(m, s);
+      last = { k: id + k, t: now, snap: clone(s) };
+      const b4 = { sw: setsWon(m, s)[0] + setsWon(m, s)[1], i: cur(m, s) }; b4.gt = s.g[b4.i][0] + s.g[b4.i][1];
+      inc(m, s); autoBrk(m, s, b4, now);
     }
     save(); draw(id);
   }
@@ -135,20 +158,34 @@
     const round = AG.ROUND_NAME[m.round] || m.round;
     const f = fmt(m);
     return `<article class="ls-card ${esc(m.category)} rnd-${esc(m.round)}" id="ls-${esc(m.id)}">
-      <header class="ls-head"><span class="ls-tl"><img class="ls-logo" src="logo.png" alt="Asian Gala"><span class="ls-title lvl-${esc(m.level)}" style="${shine(m.id)}">${esc(m.level)} ${esc(m.category)} · ${esc(round)}</span></span>${(() => { const ps = pointState(m, s); return ps ? `<span class="ls-mp ${ps}">${ps === 'match' ? 'Match point' : 'Set point'}</span>` : ''; })()}<button type="button" class="ls-timer" data-lst="${esc(m.id)}" data-run="${s.tm ? 1 : 0}" title="Tap to start · hold 4 s to reset"><img class="ls-st" src="sterling_white.png" alt="Sterling"><b>${tval(s)}</b><span class="ls-hold"></span></button></header>
+      <header class="ls-head"><span class="ls-tl"><img class="ls-logo" src="logo.png" alt="Asian Gala"><span class="ls-title lvl-${esc(m.level)}" style="${shine(m.id)}">${esc(m.level)} ${esc(m.category)} · ${esc(round)}</span></span>${(() => { const ps = pointState(m, s); return ps ? `<span class="ls-mp ${ps}">${ps === 'match' ? 'Match point' : 'Set point'}</span>` : ''; })()}${brkHtml(m.id, s)}<button type="button" class="ls-timer" data-lst="${esc(m.id)}" data-run="${s.tm ? 1 : 0}" title="Tap to start · hold 4 s to reset"><img class="ls-st" src="sterling_white.png" alt="Sterling"><b>${tval(s)}</b><span class="ls-hold"></span></button></header>
       <div class="ls-board${win3 ? ' has-tb' : ''}">
         <div class="ls-main">
           ${row(0)}${row(1)}
         </div>${tbWin}
       </div>
       <footer class="ls-foot"><span class="ls-fmt">${esc(f.label || '')}${done ? ' · <b>Match finished</b>' : ''}</span>
-        <span class="ls-tools"><button type="button" class="ls-ico" data-lsu="${m.id}" title="Hold 3 s to undo" aria-label="Undo (hold 3 seconds)"><svg class="ls-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 7H4V2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.6 7A8 8 0 1 1 4 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button type="button" class="ls-ico" data-lsr="${m.id}" title="Hold 5 s to reset the match" aria-label="Reset match (hold 5 seconds)"><svg class="ls-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></button></span></footer>
+        <span class="ls-tools"><button type="button" class="ls-ico" data-lsu="${m.id}" title="Hold 3 s to undo" aria-label="Undo (hold 3 seconds)"><svg class="ls-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 7H4V2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.6 7A8 8 0 1 1 4 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button type="button" class="ls-ico ls-md" data-lsk="medical" data-lid="${m.id}" title="Hold 3 s: medical time-out (5 min)" aria-label="Medical time-out (hold 3 seconds)"><svg class="ls-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></button><button type="button" class="ls-ico ls-tc" data-lsk="technical" data-lid="${m.id}" title="Hold 3 s: technical break (5 min)" aria-label="Technical break (hold 3 seconds)"><svg class="ls-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L4 16.7 7.3 20l5.3-5.3a4 4 0 0 0 5.1-5.4l-2.5 2.5-2.4-.6-.6-2.4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></button><button type="button" class="ls-ico" data-lsr="${m.id}" title="Hold 5 s to reset the match" aria-label="Reset match (hold 5 seconds)"><svg class="ls-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></button></span></footer>
     </article>`;
   }
   function draw(id) {
     const el = document.getElementById('ls-' + id), m = AG.APP.matchById[id];
     if (el && m) el.outerHTML = card(m);
+    align();
   }
+  // Sterling logo starts at the left edge of the first set box
+  function align() {
+    document.querySelectorAll('.ls-card').forEach(c => {
+      const t = c.querySelector('.ls-timer'), s1 = c.querySelector('.ls-set'); if (!t || !s1) return;
+      t.style.minWidth = '';
+      const w = t.getBoundingClientRect().right - s1.getBoundingClientRect().left;
+      if (w > 0) t.style.minWidth = Math.round(w) + 'px';
+      const lg = c.querySelector('.ls-logo'), sv = c.querySelector('.ls-srv');   // ASIAN GALA logo on the same axis as the Bullpadel serve column
+      if (lg && sv) { lg.style.marginLeft = ''; const r1 = lg.getBoundingClientRect(), r2 = sv.getBoundingClientRect(); const d = (r2.left + r2.width / 2) - (r1.left + r1.width / 2); if (Math.abs(d) > .5) lg.style.marginLeft = Math.round(d) + 'px'; }
+    });
+  }
+  window.addEventListener('resize', () => requestAnimationFrame(align));
+  setInterval(align, 700);   // also covers tab switches and focus mode
   function render() {
     const wrap = document.getElementById('liveScoreList'); if (!wrap) return;
     const F = AG.FILTER;
@@ -157,10 +194,11 @@
       .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start) || a.court.localeCompare(b.court));
     if (!list.length) { wrap.innerHTML = '<p class="panel-note">No semi-finals or finals for this filter.</p>'; return; }
     const days = [...new Set(list.map(m => m.date))];
-    wrap.innerHTML = `<p class="panel-note ls-help">Test · saved on this device only. <b>Tap</b> = +1 · <b>double tap</b> = −1. Hold ↶ 3 s to undo, hold ⟳ 5 s to reset a match. Tap PTS to score a point (40 + point = game, serve passes). At 6-6 a tie-break window opens on the right; at one set all, the super tie-break window. Tap a set to fix games. Tap left of the names to change the server. Tap a scoreboard to bring it to the front.</p>` +
+    wrap.innerHTML = `<p class="panel-note ls-help">Test · saved on this device only. <b>Tap</b> = +1 · <b>double tap</b> = −1. Hold ↶ 3 s to undo, hold ⟳ 5 s to reset a match, hold ✚ / 🔧 3 s for a medical time-out / technical break (5 min). Change of ends (90 s, at 2-1, 3-2 …) and set break (3 min) start by themselves 5 s after the score. Hold the break bubble 3 s to close it. Tap PTS to score a point (40 + point = game, serve passes). At 6-6 a tie-break window opens on the right; at one set all, the super tie-break window. Tap a set to fix games. Tap left of the names to change the server. Tap a scoreboard to bring it to the front.</p>` +
       days.map(d => `<h2 class="ls-day">${esc(U.dayLabel ? U.dayLabel(d) : d)}</h2><div class="ls-grid">${list.filter(m => m.date === d).map(card).join('')}</div>`).join('');
     if (FOCUS) { const fresh = document.querySelector('#liveScoreList #ls-' + CSS.escape(FOCUS.id)), st_ = document.querySelector('#lsFocus .lsf-stage');
       if (fresh && st_) { const ph = document.createElement('div'); ph.className = 'ls-ph'; ph.style.height = fresh.offsetHeight + 'px'; fresh.replaceWith(ph); FOCUS.ph = ph; st_.innerHTML = ''; st_.appendChild(fresh); } }
+    requestAnimationFrame(align);
   }
 
   document.addEventListener('click', e => {
@@ -175,19 +213,21 @@
   // ---------------------------------------------------------- hold to confirm: Undo 3 s, Reset 5 s
   let HB = null;
   document.addEventListener('pointerdown', e => {
-    const b = e.target.closest('[data-lsu], [data-lsr]'); if (!b) return;
-    const isR = 'lsr' in b.dataset, ms = isR ? 5000 : 3000, id = isR ? b.dataset.lsr : b.dataset.lsu;
+    const b = e.target.closest('[data-lsu], [data-lsr], [data-lsk], [data-lsx]'); if (!b) return;
+    const isR = 'lsr' in b.dataset, ms = isR ? 5000 : 3000, id = b.dataset.lsr || b.dataset.lsu || b.dataset.lid || b.dataset.lsx;
     b.style.setProperty('--hold', ms + 'ms'); b.classList.add('holding');
     HB = { b, t: setTimeout(() => {
       HB = null; b.classList.remove('holding');
-      if (isR) { ALL[id] = blank(); } else { const s = st(id), p = s.hist.pop(); if (p) Object.assign(s, p); }
+      if ('lsx' in b.dataset) { const s = st(id); s.hist.push(clone(s)); s.brk = null; }
+      else if ('lsk' in b.dataset) { const s = st(id), k = b.dataset.lsk; s.hist.push(clone(s)); s.brk = { k, st: Date.now(), d: BRK[k][1] }; }
+      else if (isR) { ALL[id] = blank(); } else { const s = st(id), p = s.hist.pop(); if (p) Object.assign(s, p); }
       save(); draw(id);
     }, ms) };
   });
   const stopHB = () => { if (HB) { clearTimeout(HB.t); HB.b.classList.remove('holding'); HB = null; } };
   ['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, stopHB, true));
   document.addEventListener('pointerleave', e => { if (HB && e.target === HB.b) stopHB(); }, true);
-  document.addEventListener('contextmenu', e => { if (e.target.closest('.ls-ico')) e.preventDefault(); });
+  document.addEventListener('contextmenu', e => { if (e.target.closest('.ls-ico, .ls-brk')) e.preventDefault(); });
   // ---------------------------------------------------------- focus mode
   let FOCUS = null;
   function overlay() {
