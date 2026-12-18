@@ -395,7 +395,11 @@ function renderSchedule() {
   if (!ms.length) { wrap.innerHTML = (f ? '' : proSoon()) || '<div class="empty-state">No matches found.</div>'; return; }
   const byDate = {}; ms.forEach(m => { (byDate[m.date] = byDate[m.date] || []).push(m); });
   const today = bkkDate(new Date());
-  wrap.innerHTML = Object.keys(byDate).sort().map(d => {
+  // vertical day tabs (like browser tabs): one day shown at a time; the day sections keep their full markup
+  const dates = Object.keys(byDate).sort();
+  if (!dates.includes(SCHED_DAY)) SCHED_DAY = dates.find(x => x >= today) || dates[dates.length - 1];
+  const tabs = f ? '' : `<nav class="sched-days" role="tablist">${dates.map(d => `<button type="button" class="sched-day${d === SCHED_DAY ? ' on' : ''}${d === today ? ' today' : ''}" data-sday="${d}" role="tab"><b>${esc(shortDay(d))}</b><span>${+d.slice(8)} Dec</span></button>`).join('')}</nav>`;
+  wrap.innerHTML = `<div class="sched-wrap${f ? ' searching' : ''}">${tabs}<div class="sched-pane">` + dates.map(d => {
     const list = byDate[d], allDone = list.every(m => m.finished), open = (!(allDone && d !== today) && (d >= today || Object.keys(byDate).length === 1)) || !!f || d === Object.keys(byDate).sort().find(x => x >= today);
     const what = Array.from(new Set(list.map(m => m.level))).join(' & ');
     const byT = {}; list.forEach(m => { (byT[m.start] = byT[m.start] || []).push(m); });
@@ -403,8 +407,16 @@ function renderSchedule() {
     evs.forEach(p => { (byT[p.start] = byT[p.start] || []); });
     const blocks = Object.keys(byT).sort().map(t => !byT[t].length ? evs.filter(p => p.start === t).map(p => `<div class="tl-event ${esc(p.type)}"><span class="ev-time">${esc(p.start)}</span><span class="ev-type">${esc(p.type)}</span><span>${esc(p.title)}${p.end ? ` &middot; until ${esc(p.end)}` : ''}</span></div>`).join('') : `<div class="slot-head"><b>${esc(t)}</b>${byT[t].length} match${byT[t].length === 1 ? '' : 'es'} &middot; ${esc(Array.from(new Set(byT[t].map(m => m.level + ' ' + String(ROUND_NAME[m.round] || m.round).replace(/^Group\s+/, '')))).join(', '))}</div><div class="slot-grid">${byT[t].map(m => matchCardHtml(m)).join('')}</div>`).join('');
     return `<details class="day-section"${open ? ' open' : ''}><summary class="day-title">${esc(dayLabel(d))}<span class="day-meta">${esc(what)} &middot; from ${esc(list[0].start)} &middot; ${list.length} match${list.length === 1 ? '' : 'es'}${allDone ? ' &middot; done' : ''}</span></summary><div class="tl">${blocks}</div></details>`;
-  }).join('') + (f ? '' : proSoon());
+  }).join('') + '</div></div>' + (f ? '' : proSoon());
+  wrap.querySelectorAll('.day-section').forEach((el, i) => { el.dataset.sday = dates[i]; if (!f) { el.open = true; el.classList.toggle('on', dates[i] === SCHED_DAY); } });
 }
+let SCHED_DAY = '';
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-sday].sched-day'); if (!b) return;
+  SCHED_DAY = b.dataset.sday;
+  document.querySelectorAll('.sched-day').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('#scheduleList .day-section').forEach(x => x.classList.toggle('on', x.dataset.sday === SCHED_DAY));
+});
 function renderDraw() {
   const wrap = document.getElementById('drawContent');
   wrap.innerHTML = buckets().map(b => {
