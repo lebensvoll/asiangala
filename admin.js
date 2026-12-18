@@ -210,7 +210,7 @@
   }
 
   // ------------------------------------------------------------ logs (sheet 4_score_log)
-  let logRows = [], logQ = '', logWho = '';
+  let logRows = [], logQ = '', logWho = '', logView = 'log';
   async function openLogs() {
     const b = document.getElementById('logsBody');
     b.innerHTML = '<div class="adm-hint">Loading the log…</div>'; AG.openPanel('logsDrawer');
@@ -226,7 +226,9 @@
     const b = document.getElementById('logsBody');
     const whos = Array.from(new Set(logRows.map(r => r.who).filter(Boolean))).sort();
     const pend = pending();
-    b.innerHTML = `<div class="adm-form">
+    const tabs = `<div class="lg-tabs"><button type="button" data-lgv="log"${logView === 'log' ? ' class="on"' : ''}>Changes</button><button type="button" data-lgv="dev"${logView === 'dev' ? ' class="on"' : ''}>Devices</button></div>`;
+    if (logView === 'dev') { b.innerHTML = `<div class="adm-form">${tabs}${devicesHtml()}</div>`; bindLogTabs(b); b.querySelector('#lgRef').onclick = openLogs; return; }
+    b.innerHTML = `<div class="adm-form">${tabs}
       <div class="lg-tools"><input type="text" id="lgQ" class="lg-q" placeholder="Search: match, player, M01, W12…" value="${esc(logQ)}" autocomplete="off">
         <select id="lgWho" class="lg-who"><option value="">Everyone</option>${whos.map(w => `<option${w === logWho ? ' selected' : ''}>${esc(w)}</option>`).join('')}</select>
         <button class="adm-btn" type="button" id="lgRef">Refresh</button></div>
@@ -246,7 +248,27 @@
     b.querySelector('#lgQ').addEventListener('input', e => { logQ = e.target.value; draw(); });
     b.querySelector('#lgWho').onchange = e => { logWho = e.target.value; draw(); };
     b.querySelector('#lgRef').onclick = openLogs;
+    bindLogTabs(b);
     draw();
+  }
+  function bindLogTabs(b) { b.querySelectorAll('[data-lgv]').forEach(x => x.onclick = () => { logView = x.dataset.lgv; renderLogs(); }); }
+  // Devices: built from the log's Who column (each device writes its name with every change); no separate login records exist
+  function devicesHtml() {
+    const parse = t => { const m = String(t).match(/(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)(?::(\d\d))?/); return m ? Date.UTC(+m[1], m[2] - 1, +m[3], m[4] - 7, +m[5], +(m[6] || 0)) : 0; };
+    const by = {};
+    logRows.forEach(r => { const w = r.who || '—', ts = parse(r.t); const d = by[w] || (by[w] = { who: w, n: 0, last: 0, lastT: '', first: Infinity, firstT: '', lastWhat: '' });
+      d.n++; if (ts > d.last) { d.last = ts; d.lastT = r.t; d.lastWhat = [r.id, r.what].filter(Boolean).join(' · '); } if (ts && ts < d.first) { d.first = ts; d.firstT = r.t; } });
+    const me = (AG.admin && typeof AG.admin.device === 'function' ? AG.admin.device() : '') || '', now = Date.now();
+    const ago = ms => ms < 6e4 ? 'just now' : ms < 36e5 ? Math.round(ms / 6e4) + ' min ago' : ms < 864e5 ? Math.round(ms / 36e5) + ' h ago' : Math.round(ms / 864e5) + ' d ago';
+    const live = {}; AG.APP.matches.forEach(m => { const c = String(m.row && m.row.Note || '').match(/\[LIVE:\s*([^\]]+)\]/); if (c && m.status === 'In Progress') (live[c[1].trim()] = live[c[1].trim()] || []).push(m.id); });
+    const list = Object.values(by).sort((a, z) => z.last - a.last);
+    return `<div class="lg-tools"><span class="adm-hint" style="flex:1">${list.length} devices · from the change log (Google Sheet 4_score_log)</span><button class="adm-btn" type="button" id="lgRef">Refresh</button></div>
+      ${me ? `<div class="adm-hint">This device: <b>${esc(me)}</b></div>` : ''}
+      ${Object.keys(live).length ? `<div class="adm-hint">Scoring live now: ${Object.keys(live).map(k => `<b>${esc(k)}</b> (${esc(live[k].join(', '))})`).join(' · ')}</div>` : ''}
+      <div class="lg-list">${list.map(d => { const age = d.last ? now - d.last : Infinity, st = age < 9e5 ? 'on' : age < 864e5 ? 'today' : 'off';
+        return `<div class="lg-item lg-dev ${st}"><div class="lg-top"><span class="lg-dot"></span><b class="lg-dev-name">${esc(d.who)}</b>${d.who === me ? '<span class="lg-who-tag">this device</span>' : ''}<span class="lg-time" style="margin-left:auto">${d.last ? ago(age) : '—'}</span></div>
+          <div class="lg-dev-meta">Last change ${esc(d.lastT || '—')}${d.lastWhat ? ' · ' + esc(d.lastWhat) : ''}<br>First seen ${esc(d.firstT || '—')} · ${d.n} change${d.n === 1 ? '' : 's'}</div></div>`; }).join('')}</div>
+      <div class="adm-hint">Green: active in the last 15 min · gold: today. Devices that only watch and never save a change are not recorded.</div>`;
   }
 
   // ------------------------------------------------------------ settings & backup

@@ -731,3 +731,19 @@ body.view-mobile .sched-day { flex-direction: column !important; align-items: ce
 .day-tickets:hover b { filter: brightness(1.1); }
 @media (max-width: 640px) { .top-tickets { padding: 5px 10px; font-size: 10px; } .day-tickets span { font-size: 12px; } }
 body.view-mobile .top-tickets { padding: 5px 10px; font-size: 10px; } body.view-mobile .day-tickets span { font-size: 12px; }
+/* logs: Changes / Devices tabs */
+.lg-tabs { display: flex; gap: 4px; border-bottom: 1px solid rgba(217,178,90,.3); margin-bottom: 4px; }
+.lg-tabs button { padding: 8px 14px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-secondary); font: inherit; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: 12px; cursor: pointer; margin-bottom: -1px; }
+.lg-tabs button.on { color: var(--gold); border-bottom-color: var(--gold); }
+.lg-dev .lg-top { display: flex; align-items: center; gap: 8px; }
+.lg-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.2); flex-shrink: 0; }
+.lg-dev.on .lg-dot { background: #4cd07d; box-shadow: 0 0 8px #4cd07d; }
+.lg-dev.today .lg-dot { background: var(--gold); }
+.lg-dev-name { color: var(--text-primary); }
+.lg-dev-meta { font-size: 12px; color: var(--text-secondary); margin-top: 4px; line-height: 1.5; }
+/* day strip: one font for day and date */
+.sched-day b, .sched-day span { font-family: inherit !important; font-weight: 600 !important; font-size: 12px !important; letter-spacing: .06em !important; text-transform: uppercase; }
+.sched-day b { opacity: 1; } .sched-day span { opacity: .75; }
+.sched-day.on b, .sched-day.on span { font-weight: 700 !important; opacity: 1; }
+@media (max-width: 640px) { .sched-day b, .sched-day span { font-size: 10px !important; } }
+body.view-mobile .sched-day b, body.view-mobile .sched-day span { font-size: 10px !important; }
