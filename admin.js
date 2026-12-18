@@ -132,7 +132,7 @@
     if (fmt.sets === 1) boxes = setBox(`Set · to ${fmt.games} (tie-break at ${fmt.games - 1}-${fmt.games - 1})`, 'S1 T1', 'S1 T2');
     const col = h => `<div class="mdx-col">${h}</div>`;
     if (fmt.sets === 1) boxes = col(boxes);
-    else if (fmt.decider === 'mtb') boxes = col(setBox('Set 1 · to 6', 'S1 T1', 'S1 T2') + tbBox(1)) + col(setBox('Set 2 · to 6', 'S2 T1', 'S2 T2') + tbBox(2)) + col(setBox(`Super tie-break to ${fmt.tb} · at one set all`, 'TB T1', 'TB T2', 'adm-deciding'));
+    else if (fmt.decider === 'mtb') boxes = col(setBox('Set 1 · to 6', 'S1 T1', 'S1 T2') + tbBox(1)) + col(setBox('Set 2 · to 6', 'S2 T1', 'S2 T2') + tbBox(2)) + col(setBox(`STB to ${fmt.tb} · at one set all`, 'TB T1', 'TB T2', 'adm-deciding'));
     else boxes = col(setBox('Set 1 · to 6', 'S1 T1', 'S1 T2') + tbBox(1)) + col(setBox('Set 2 · to 6', 'S2 T1', 'S2 T2') + tbBox(2)) + col(setBox('Set 3 · at one set all', 'S3 T1', 'S3 T2', 'adm-deciding') + tbBox(3));
     const teamSel = k => { const src = k === 1 ? m.src1 : m.src2, cur = f[`Team ${k} ID`];
       return `<div class="adm-field"><label>Team ${k}</label><select data-f="Team ${k} ID">${src ? `<option value="">Auto · ${esc(src)}</option>` : ''}${teams.map(t => `<option value="${esc(t.id)}"${cur === t.id ? ' selected' : ''}>${esc(t.pos)} · ${esc(t.name)}</option>`).join('')}</select></div>`; };
@@ -180,7 +180,7 @@
       const dec = body.querySelector('.adm-deciding');
       if (dec) { const used = fmt.decider === 'mtb' ? (t.tb.a != null || t.tb.b != null) : (t.sets[2].a != null || t.sets[2].b != null); dec.classList.toggle('adm-off', !(r.needTb || r.needS3) && !used); }
       const msg = body.querySelector('#edMsg'); msg.className = 'adm-preview' + (r.complete ? ' ok' : '');
-      msg.textContent = r.complete ? `Complete → ▸ ${name(r.side)}` : r.any ? (r.needTb ? `One set all: enter the match tie-break to ${fmt.tb}` : r.needS3 ? 'One set all: enter set 3' : 'Not complete yet → shows as On court') : 'No score yet';
+      msg.textContent = r.complete ? `Complete → ▸ ${name(r.side)}` : r.any ? (r.needTb ? `One set all: enter the STB to ${fmt.tb}` : r.needS3 ? 'One set all: enter set 3' : 'Not complete yet → shows as On court') : 'No score yet';
       return r;
     }
     body.querySelectorAll('.adm-stepper').forEach(s => {

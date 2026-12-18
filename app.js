@@ -33,16 +33,16 @@ const isGroup = m => GROUP_ROUNDS.includes(m.round);
 
 // Scoring per stage (from the ASIAN GALA DRAWS rules)
 function formatOf(m) {
-  if (m.level === 'Amateur') return { sets: 3, games: 6, decider: 'mtb', tb: 10, label: '2 sets to 6 · super TB to 10 at 1-1' };
+  if (m.level === 'Amateur') return { sets: 3, games: 6, decider: 'mtb', tb: 10, label: '2 sets to 6 · STB to 10 at 1-1' };
   // Finals 20 Dec: Pro Men best of 3 sets; Advanced (men + women) and Pro Women 2 sets + super TB to 10 at 1-1
   if (m.round === 'F') return (m.level === 'Pro' && m.category === 'Men')
     ? { sets: 3, games: 6, decider: 'set', label: 'Best of 3 sets · TB to 7 at 6-6' }
-    : { sets: 3, games: 6, decider: 'mtb', tb: 10, label: '2 sets · TB to 7 at 6-6 · super TB to 10 at 1-1' };
+    : { sets: 3, games: 6, decider: 'mtb', tb: 10, label: '2 sets · TB to 7 at 6-6 · STB to 10 at 1-1' };
   // Advanced groups + semi-finals: 2 sets, TB to 7 at 6-6, super TB to 10 at 1-1.
   // S3 T1/T2 = total tie-break points won in sets 1-2 (group standings, rule 3).
-  if (m.level === 'Advanced') return { sets: 3, games: 6, decider: 'mtb', tb: 10, tbPts: true, label: '2 sets · golden point · TB to 7 at 6-6 · super TB to 10 at 1-1' };
+  if (m.level === 'Advanced') return { sets: 3, games: 6, decider: 'mtb', tb: 10, tbPts: true, label: '2 sets · golden point · TB to 7 at 6-6 · STB to 10 at 1-1' };
   // Pro Men groups (17-18 Dec): same scoring as Advanced groups, 75-min slot
-  if (m.level === 'Pro' && (isGroup(m) || m.round === 'SQ')) return { sets: 3, games: 6, decider: 'mtb', tb: 10, tbPts: true, label: '2 sets · golden point · TB to 7 at 6-6 · super TB to 10 at 1-1' };
+  if (m.level === 'Pro' && (isGroup(m) || m.round === 'SQ')) return { sets: 3, games: 6, decider: 'mtb', tb: 10, tbPts: true, label: '2 sets · golden point · TB to 7 at 6-6 · STB to 10 at 1-1' };
   if (m.level === 'Pro' && (m.round === 'SF' || m.round === '3P')) return m.category === 'Men'
     ? { sets: 3, games: 6, decider: 'set', label: 'Best of 3 sets · TB to 7 at 6-6' }
     : { sets: 3, games: 6, decider: 'mtb', tb: 10, label: '2 sets · 10-pt match TB at 1-1' };
@@ -510,26 +510,26 @@ const LV_CARDS = [
   { cls: 'lv-am', name: 'Amateur', when: 'Sun 13 Dec · from 12:00', rows: [
     ['Draw', 'Knockout from the quarter-finals'],
     ['Women', '5 quarter-finals → 4 best winners by game difference* → semis #1 v #4, #2 v #3'],
-    ['Match', '2 sets to 6 · super tie-break to 10 at 1-1'],
-  ], foot: '* games won minus lost; a super tie-break counts as 1 game to nil; then fewer games lost; then a coin toss' },
+    ['Match', '2 sets to 6 · STB to 10 at 1-1'],
+  ], foot: '* games won minus lost; a STB counts as 1 game to nil; then fewer games lost; then a coin toss' },
   { cls: 'lv-adv', name: 'Advanced', when: 'Wed 16 Dec · from 11:00', rows: [
     ['Groups', 'Round robin · 3 matches per pair'],
     ['Semis', 'Men 1A v 1B, 1C v 1D · Women 1A v 2B, 1B v 2A'],
-    ['Match', '2 sets to 6 · tie-break to 7 at 6-6 · super tie-break to 10 at 1-1'],
+    ['Match', '2 sets to 6 · tie-break to 7 at 6-6 · STB to 10 at 1-1'],
     ['Final', 'Sunday 20 December'],
   ] },
   { cls: 'lv-pro', name: 'Pro', when: 'Thu 17 – Sun 20 Dec', rows: [
     ['Men', 'Groups A–D on Thu 17 & Fri 18 Dec'],
     ['Qualifiers', 'Sat 19 Dec 11:00 · 1A v 1D, 1B v 1C'],
     ['Semis', 'Men: 2 seeded pairs v qualifier winners · Sat 14:00 and 17:00 · Women: 4 pairs straight to the semi-finals · Sat 12:30'],
-    ['Match', 'Groups, qualifiers, women semis and women final: 2 sets · tie-break to 7 at 6-6 · super tie-break to 10 at 1-1 · Men semis and men final: best of 3 sets'],
+    ['Match', 'Groups, qualifiers, women semis and women final: 2 sets · tie-break to 7 at 6-6 · STB to 10 at 1-1 · Men semis and men final: best of 3 sets'],
     ['Final', 'Sunday 20 December · women 14:30 · men 16:45'],
   ] },
   { cls: 'lv-rank', name: 'Group places', when: 'in this order', rows: [
     ['1', 'Match difference (won − lost)'],
     ['2', 'Set difference (won − lost)'],
     ['3', 'Game difference (won − lost)'],
-    ['4', 'Tie-break + super tie-break points (won − lost)'],
+    ['4', 'Tie-break + STB points (won − lost)'],
     ['5', 'Head-to-head'],
     ['6', 'Still level: referee decides by a draw or a tie-break to 10'],
   ] },
@@ -543,21 +543,21 @@ const LV_CARDS = [
 ];
 function renderFormat() {
   const fmtRows = [
-    ['Amateur · all rounds incl. final', '2 sets to 6', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1 (win by 2)', 'past'],
-    ['Advanced · groups and semi-finals (Wed 16 Dec)', '2 sets to 6', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1', 'past'],
-    ['Pro men · groups (Thu 17 & Fri 18 Dec)', '2 sets to 6', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1 · group winners to the semi-final qualifiers'],
-    ['Pro men · semi-final qualifiers (Fri 18 Dec)', '2 sets to 6', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1 · winners meet the 2 seeded pairs in the semi-finals'],
-    ['Pro men · Semi-final', 'Best of 3 sets to 6', 'Tie-break to 7 at 6-6', 'Third set'],
-    ['Pro women · Semi-final', '2 sets to 6', 'Tie-break to 7 at 6-6', '10-pt match tie-break at 1-1'],
-    ['Advanced finals · men and women (Sun 20 Dec)', '2 sets to 6', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1'],
-    ['Pro women · Final (Sun 20 Dec)', '2 sets to 6', 'Tie-break to 7 at 6-6', 'Super tie-break to 10 at 1-1'],
-    ['Pro men · Final (Sun 20 Dec)', 'Best of 3 sets to 6', 'Tie-break to 7 at 6-6, every set', 'Third set'],
+    ['Amateur · all rounds incl. final', '2 sets to 6', 'To 7 at 6-6', 'STB to 10 at 1-1 (win by 2)', 'past'],
+    ['Advanced · groups and semi-finals (Wed 16 Dec)', '2 sets to 6', 'To 7 at 6-6', 'STB to 10 at 1-1', 'past'],
+    ['Pro men · groups (Thu 17 & Fri 18 Dec)', '2 sets to 6', 'To 7 at 6-6', 'STB to 10 at 1-1 · group winners to the semi-final qualifiers'],
+    ['Pro men · semi-final qualifiers (Fri 18 Dec)', '2 sets to 6', 'To 7 at 6-6', 'STB to 10 at 1-1 · winners meet the 2 seeded pairs in the semi-finals'],
+    ['Pro men · Semi-final', 'Best of 3 sets to 6', 'To 7 at 6-6', 'Third set'],
+    ['Pro women · Semi-final', '2 sets to 6', 'To 7 at 6-6', 'STB to 10 at 1-1'],
+    ['Advanced finals · men and women (Sun 20 Dec)', '2 sets to 6', 'To 7 at 6-6', 'STB to 10 at 1-1'],
+    ['Pro women · Final (Sun 20 Dec)', '2 sets to 6', 'To 7 at 6-6', 'STB to 10 at 1-1'],
+    ['Pro men · Final (Sun 20 Dec)', 'Best of 3 sets to 6', 'To 7 at 6-6', 'Third set'],
   ];
   document.getElementById('formatContent').innerHTML = `
     <div class="day-section"><div class="day-title">Match formats</div>
       <div class="ranking-table-wrap"><table class="standings fmt-standings">
         <tr><th class="team-col">Stage</th><th>Format</th><th>Tie-break</th><th>Decider</th></tr>
-        ${fmtRows.map(r => `<tr${r[4] ? ' style="opacity:.45"' : ''}><td class="team-col">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}
+        ${fmtRows.map(r => { const d = (r[0].match(/\s*\(([^)]+)\)\s*$/) || [])[1] || '', st = r[0].replace(/\s*\([^)]+\)\s*$/, ''); return `<tr${r[4] ? ' style="opacity:.45"' : ''}><td class="team-col"${d ? ` title="${esc(d)}"` : ''}>${esc(st)}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`; }).join('')}
       </table></div>
       <div class="panel-note" style="margin-top:10px;"><b>Golden point at 40-40</b> in all matches.</div>
       <div class="panel-note" style="margin-top:6px;font-style:italic;">Formats may change at the discretion of the Tournament Director.</div></div>
