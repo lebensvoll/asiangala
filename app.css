@@ -814,3 +814,23 @@ body.view-mobile .topbar-controls .view-toggle button { width: 34px; height: 22p
 .foot-partners { margin: 14px 0 6px !important; }
 .foot-live { margin: 8px 0 28px !important; }
 body.view-mobile .lv-grid { grid-template-columns: 1fr; }
+/* Teams on phones: Games on one line, Status smaller */
+#panel-teams .standings td:nth-child(2), #panel-teams .standings td:nth-child(3), #panel-teams .standings td:nth-child(4) { white-space: nowrap; }
+@media (max-width: 640px) {
+  #panel-teams .standings th:last-child { width: auto !important; }
+  #panel-teams .standings td, #panel-teams .standings th { padding-left: 5px; padding-right: 5px; }
+  #panel-teams .standings td:last-child { font-size: 11px; line-height: 1.25; }
+  #panel-teams .standings td:last-child span { font-size: 11px; }
+}
+body.view-mobile #panel-teams .standings th:last-child { width: auto !important; }
+body.view-mobile #panel-teams .standings td, body.view-mobile #panel-teams .standings th { padding-left: 5px; padding-right: 5px; }
+body.view-mobile #panel-teams .standings td:last-child, body.view-mobile #panel-teams .standings td:last-child span { font-size: 11px; line-height: 1.25; }
+@media (max-width: 640px) {
+  #panel-teams .standings th:nth-child(2), #panel-teams .standings th:nth-child(3) { width: 22px; }
+  #panel-teams .standings th:nth-child(4) { width: 50px; }
+  #panel-teams .standings th:last-child { width: 30% !important; }
+  #panel-teams .standings .rank-team-line { font-size: 13px; }
+}
+body.view-mobile #panel-teams .standings th:nth-child(2), body.view-mobile #panel-teams .standings th:nth-child(3) { width: 22px; }
+body.view-mobile #panel-teams .standings th:nth-child(4) { width: 50px; }
+body.view-mobile #panel-teams .standings th:last-child { width: 30% !important; }
