@@ -398,6 +398,8 @@ function renderSchedule() {
   // vertical day tabs (like browser tabs): one day shown at a time; the day sections keep their full markup
   const dates = Object.keys(byDate).sort();
   if (!dates.includes(SCHED_DAY)) SCHED_DAY = dates.find(x => x >= today) || dates[dates.length - 1];
+  const keepDays = (wrap.querySelector('.sched-days') || {}).scrollLeft || 0;
+  if (keepDays) requestAnimationFrame(() => { const n = wrap.querySelector('.sched-days'); if (n) n.scrollLeft = keepDays; });
   const tabs = f ? '' : `<nav class="sched-days" role="tablist">${dates.map(d => `<button type="button" class="sched-day${d === SCHED_DAY ? ' on' : ''}${d === today ? ' today' : ''}" data-sday="${d}" role="tab"><b>${esc(shortDay(d))}</b><span>${+d.slice(8)} Dec</span></button>`).join('')}</nav>`;
   wrap.innerHTML = `<div class="sched-wrap${f ? ' searching' : ''}">${tabs}<div class="sched-pane">` + dates.map(d => {
     const list = byDate[d], allDone = list.every(m => m.finished), open = (!(allDone && d !== today) && (d >= today || Object.keys(byDate).length === 1)) || !!f || d === Object.keys(byDate).sort().find(x => x >= today);
@@ -422,6 +424,8 @@ document.addEventListener('click', e => {
 });
 function renderDraw() {
   const wrap = document.getElementById('drawContent');
+  const keepX = [...wrap.querySelectorAll('.bracket')].map(b => b.scrollLeft);   // the 30 s refresh keeps a scrolled bracket where it was
+  requestAnimationFrame(() => wrap.querySelectorAll('.bracket').forEach((b, i) => { if (keepX[i]) b.scrollLeft = keepX[i]; }));
   wrap.innerHTML = buckets().map(b => {
     const all = AG.APP.matches.filter(m => m.level === b.level && m.category === b.category); if (!all.length) return '';
     const ms = all.filter(m => !isGroup(m)), gs = GROUP_ROUNDS.filter(g => all.some(m => m.round === g));

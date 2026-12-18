@@ -262,7 +262,8 @@
       .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start) || a.court.localeCompare(b.court));
     if (!list.length) { wrap.innerHTML = '<p class="panel-note">No semi-finals or finals for this filter.</p>'; return; }
     const days = [...new Set(list.map(m => m.date))];
-    wrap.innerHTML = `<details class="panel-note ls-help"><summary>How the live scoreboard works</summary><p>Test · saved on this device only. Referee = Main referee (organiser) or “Referee” + the first letter of the device name in Settings. The first point you enter makes you the referee of that match; others see it read-only and can hold “Take control” 3 s. Games, sets and tie-breaks go to the sheet (public site); points and timers stay on this device. <b>Tap</b> = +1 · <b>hold a tile 3 s</b> = −1. Hold ↶ 3 s to undo, hold ⟳ 5 s to reset a match, hold ✚ / 🔧 3 s for a medical time-out / technical break (5 min). Changeover (90 s after every odd game; 30 s at 1-0 in the 2nd and 3rd set) and set break (3 min) start by themselves 5 s after the score. Hold the break bubble 3 s to close it. Tap PTS to score a point (40 + point = game, serve passes). At 6-6 a tie-break window opens on the right; at one set all, the super tie-break window. Tap a set to fix games. Tap left of the names to change the server. Tap a scoreboard to bring it to the front.</p></details>` +
+    const helpOpen = !!(wrap.querySelector('details.ls-help') || {}).open;
+    wrap.innerHTML = `<details class="panel-note ls-help"${helpOpen ? ' open' : ''}><summary>How the live scoreboard works</summary><p>Test · saved on this device only. Referee = Main referee (organiser) or “Referee” + the first letter of the device name in Settings. The first point you enter makes you the referee of that match; others see it read-only and can hold “Take control” 3 s. Games, sets and tie-breaks go to the sheet (public site); points and timers stay on this device. <b>Tap</b> = +1 · <b>hold a tile 3 s</b> = −1. Hold ↶ 3 s to undo, hold ⟳ 5 s to reset a match, hold ✚ / 🔧 3 s for a medical time-out / technical break (5 min). Changeover (90 s after every odd game; 30 s at 1-0 in the 2nd and 3rd set) and set break (3 min) start by themselves 5 s after the score. Hold the break bubble 3 s to close it. Tap PTS to score a point (40 + point = game, serve passes). At 6-6 a tie-break window opens on the right; at one set all, the super tie-break window. Tap a set to fix games. Tap left of the names to change the server. Tap a scoreboard to bring it to the front.</p></details>` +
       days.map(d => `<h2 class="ls-day">${esc(U.dayLabel ? U.dayLabel(d) : d)}</h2><div class="ls-grid">${list.filter(m => m.date === d).map(card).join('')}</div>`).join('');
     if (FOCUS) { const fresh = document.querySelector('#liveScoreList #ls-' + CSS.escape(FOCUS.id)), st_ = document.querySelector('#lsFocus .lsf-stage');
       if (fresh && st_) { const ph = document.createElement('div'); ph.className = 'ls-ph'; ph.style.height = fresh.offsetHeight + 'px'; fresh.replaceWith(ph); FOCUS.ph = ph; st_.innerHTML = ''; st_.appendChild(fresh); }
@@ -294,6 +295,11 @@
       HOLDK.skip = true;   // swallow the click that ends this hold; cleared on the next press
     }, 3000);
   });
+  // the 30 s sheet refresh must not rebuild the scoreboards under a finger: a tap or hold in progress would be lost
+  let LAST_PTR = 0, WAIT = false;
+  const busyLive = () => !!(HOLDK.b || HB || HOLD) || Date.now() - LAST_PTR < 900;
+  document.addEventListener('pointerdown', e => { if (e.target.closest('.ls-card, #lsFocus')) LAST_PTR = Date.now(); }, true);
+  setInterval(() => { if (WAIT && !busyLive()) { WAIT = false; render(); } }, 500);
   const stopK = () => { if (HOLDK.t) { clearTimeout(HOLDK.t); HOLDK.t = null; } if (HOLDK.b) { HOLDK.b.classList.remove('holding'); HOLDK.b = null; } };
   ['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, stopK, true));
   document.addEventListener('pointerleave', e => { if (HOLDK.b && e.target === HOLDK.b) stopK(); }, true);
@@ -396,7 +402,7 @@
   });
 
   const prevRefresh = AG.afterRefresh, prevInit = AG.afterInit;
-  AG.afterRefresh = () => { if (prevRefresh) prevRefresh(); render(); };
+  AG.afterRefresh = () => { if (prevRefresh) prevRefresh(); if (busyLive()) { WAIT = true; return; } render(); };
   AG.afterInit = () => { if (prevInit) prevInit(); render(); };
   document.addEventListener('click', e => { if (e.target.closest('#levelFilter .pill-btn, #categoryFilter .pill-btn, .tab-btn[data-tab="live"]')) setTimeout(render, 0); });
 })();
