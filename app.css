@@ -747,3 +747,11 @@ body.view-mobile .top-tickets { padding: 5px 10px; font-size: 10px; } body.view-
 .sched-day.on b, .sched-day.on span { font-weight: 700 !important; opacity: 1; }
 @media (max-width: 640px) { .sched-day b, .sched-day span { font-size: 10px !important; } }
 body.view-mobile .sched-day b, body.view-mobile .sched-day span { font-size: 10px !important; }
+/* partner logos top-right, exactly as wide as the Tickets + view switch row below */
+.topbar-controls { display: grid !important; grid-template-columns: max-content; justify-items: stretch; gap: 10px !important; align-self: center; }
+.ctl-row { display: flex; align-items: center; gap: 10px; }
+.topbar-controls .brand-partners { width: 0; min-width: 100%; margin: 0 !important; gap: 0 !important; display: flex; align-items: center; justify-content: space-between; }
+.topbar-controls .brand-partners img { height: auto !important; min-width: 0; object-fit: contain; }
+.topbar-controls .brand-partners img[src^="bullpadel"] { flex: 0 0 29%; width: 29%; }
+.topbar-controls .brand-partners img[src^="sterling"] { flex: 0 0 62%; width: 62%; }
+.topbar-controls .brand-partners i { height: 28px !important; flex: 0 0 1px; }
