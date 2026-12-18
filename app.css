@@ -550,3 +550,6 @@ body.view-mobile .ls-st { height: 18px; }
 .ls-title.lvl-Amateur { background-image: linear-gradient(180deg,#fde6d2 0%,#f0bf98 40%,#d99a6c 62%,#f3c9a6 100%) !important; filter: drop-shadow(0 1px 0 rgba(0,0,0,.35)); }
 .ls-title.lvl-Advanced { background-image: linear-gradient(180deg,#ffffff 0%,#eef3f8 38%,#c9d3dd 62%,#f4f7fa 100%) !important; filter: drop-shadow(0 1px 0 rgba(0,0,0,.35)); }
 .ls-title.lvl-Pro { background-image: linear-gradient(180deg,#fff3c4 0%,#f6d77e 40%,#d9a842 62%,#f8de92 100%) !important; filter: drop-shadow(0 1px 0 rgba(0,0,0,.35)); }
+/* no column headers: TB label floats above, boxes align with rows */
+.ls-tbwin { position: relative; grid-template-rows: 1fr 1fr; }
+.ls-tbwin .ls-tbl { position: absolute; left: 0; right: 0; top: -20px; text-align: center; white-space: nowrap; }
