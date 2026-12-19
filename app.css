@@ -876,8 +876,9 @@ body.view-mobile #panel-teams .standings th:last-child { width: 30% !important; 
 @media (max-width: 640px) { .fc-names span { font-size: 17px; } .fc-set { width: 34px; height: 42px; font-size: 23px; } .fc-logo { height: 26px; } .ls-title.fc-title { font-size: 15px !important; } }
 body.view-mobile .fc-names span { font-size: 17px; } body.view-mobile .fc-set { width: 34px; height: 42px; font-size: 23px; }
 /* finals in the schedule: wider card (≈1.5×); serve ball right next to the serving pair's names */
-@media (min-width: 760px) { body:not(.view-mobile) .slot-grid .match-card.fc { grid-column: span 2; width: 100%; max-width: 580px; } }
+@media (min-width: 760px) { body:not(.view-mobile) .slot-grid .match-card.fc { grid-column: span 2; width: 100%; max-width: 500px; } }
 .fc-row { grid-template-columns: minmax(0,max-content) 30px 1fr auto; }
 .fc-row .fc-sets { grid-column: 4; }
 .fc-srv { justify-content: flex-start; }
 .fc-names span { font-size: 21px; }
+.bracket .match-card.fc { width: 100%; max-width: 500px; }
