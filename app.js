@@ -334,7 +334,7 @@ function finalCardHtml(m) {
     }).join('');
     if (!wo && stb) { const v = k === 1 ? m.tb.a : m.tb.b, o = k === 1 ? m.tb.b : m.tb.a; tiles += `<span class="fc-set stb${live ? ' now' : ''}${done && (v || 0) < (o || 0) ? ' lost' : ''}"><small>STB</small>${v != null ? v : 0}</span>`; }
     if (!tiles && !done) tiles = `<span class="fc-set off"></span><span class="fc-set off"></span>`;
-    return `<div class="fc-row${win ? ' win' : lose ? ' lose' : ''}"><div class="fc-names">${nameSpans(sd)}</div><span class="fc-srv">${live && m.srv === k ? '<img src="bullpadel_white.png" alt="Serving">' : ''}</span><div class="fc-sets">${tiles}</div></div>`;
+    return `<div class="fc-row${win ? ' win' : lose ? ' lose' : ''}"><div class="fc-names">${nameSpans(sd)}</div><span class="fc-srv">${win ? '<i class="cup" title="Winner">🏆</i>' : live && m.srv === k ? '<img src="bullpadel_white.png" alt="Serving">' : ''}</span><div class="fc-sets">${tiles}</div></div>`;
   };
   const clock = live && m.t0 ? `<b class="match-start run fc-clock${runClock(m.t0).length > 5 ? ' hr' : ''}" data-t0="${m.t0}">${runClock(m.t0)}</b>` : done ? (m.dur ? `<b class="fc-clock done${m.dur.length > 5 ? ' hr' : ''}">${esc(m.dur)}</b>` : '') : `<b class="fc-clock">${esc(m.start)}</b>`;
   const pill = live ? '<span class="status-pill InProgress">On court</span>' : done ? '<span class="status-pill Completed">Final result</span>' : '';

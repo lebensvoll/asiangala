@@ -240,7 +240,7 @@
       }).join('');
       const pv = done ? (win === side ? '✓' : '') : win3 ? '' : esc(PTS[s.p[side]]);
       return `<div class="ls-row${win === side ? ' win' : win >= 0 ? ' lose' : ''}">
-        <button type="button" class="ls-srv" data-ls="${m.id}" data-k="srv${side}" aria-label="Serve">${s.srv === side + 1 && !done ? '<img class="ls-bp" src="bullpadel_white.png" alt="Serving">' : ''}</button>
+        <button type="button" class="ls-srv" data-ls="${m.id}" data-k="srv${side}" aria-label="Serve">${done ? (win === side ? '<i class="cup" title="Winner">🏆</i>' : '') : s.srv === side + 1 ? '<img class="ls-bp" src="bullpadel_white.png" alt="Serving">' : ''}</button>
         <div class="ls-names">${names(side ? m.side2 : m.side1).map(n => `<span>${esc(n)}</span>`).join('')}</div>
         <div class="ls-sets">${cells}</div>
         <button type="button" class="ls-pts${win3 && !done ? ' idle' : ''}" data-ls="${m.id}" data-k="p${side}" aria-label="Point">${pv}</button>

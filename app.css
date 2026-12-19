@@ -898,3 +898,6 @@ body:not(.is-admin) .slot-meta { display: none; }   /* public: no "1 match · Am
 .fc-set { height: 56px; }
 @media (max-width: 640px) { .fc-row { min-height: 66px; } .fc-set { height: 50px; } }
 body.view-mobile .fc-row { min-height: 66px; } body.view-mobile .fc-set { height: 50px; }
+/* winner's cup in place of the serve ball once the match is over */
+.fc-srv .cup, .ls-srv .cup { font-style: normal; font-size: 24px; line-height: 1; filter: drop-shadow(0 0 6px rgba(242,194,107,.55)); }
+.ls-srv .cup { font-size: 30px; }
