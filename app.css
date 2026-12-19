@@ -890,3 +890,11 @@ body:not(.is-admin) .slot-meta { display: none; }   /* public: no "1 match · Am
 /* timers: fixed width (right-aligned) so the Sterling logo next to them never jumps; wider once the hour shows */
 .ls-timer b, .fc-clock { display: inline-block; text-align: right; min-width: 4.7ch; }
 .ls-timer b.hr, .fc-clock.hr { min-width: 6.2ch; }
+/* finals: live = red dot after the title; no footer row, taller team rows */
+.fc-live { flex: none; width: 13px; height: 13px; border-radius: 50%; background: #ff3b30; box-shadow: 0 0 0 3px rgba(255,59,48,.22), 0 0 12px rgba(255,59,48,.85); animation: fcLive 1.4s ease-in-out infinite; }
+@keyframes fcLive { 50% { opacity: .45; box-shadow: 0 0 0 5px rgba(255,59,48,.08), 0 0 6px rgba(255,59,48,.5); } }
+.match-card.fc .fc-rows { padding-bottom: 12px; }
+.fc-row { min-height: 72px; }
+.fc-set { height: 56px; }
+@media (max-width: 640px) { .fc-row { min-height: 66px; } .fc-set { height: 50px; } }
+body.view-mobile .fc-row { min-height: 66px; } body.view-mobile .fc-set { height: 50px; }

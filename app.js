@@ -339,9 +339,8 @@ function finalCardHtml(m) {
   const clock = live && m.t0 ? `<b class="match-start run fc-clock${runClock(m.t0).length > 5 ? ' hr' : ''}" data-t0="${m.t0}">${runClock(m.t0)}</b>` : done ? (m.dur ? `<b class="fc-clock done${m.dur.length > 5 ? ' hr' : ''}">${esc(m.dur)}</b>` : '') : `<b class="fc-clock">${esc(m.start)}</b>`;
   const pill = live ? '<span class="status-pill InProgress">On court</span>' : done ? '<span class="status-pill Completed">Final result</span>' : '';
   return `<div class="match-card fc ${m.category} lv-${esc(m.level)} ${live ? 'live' : ''} ${done ? 'completed' : ''}" data-mid="${esc(m.id)}">
-    <div class="fc-head"><span class="fc-tl"><img class="fc-logo" src="logo.png" alt="Asian Gala"><span class="ls-title fc-title lvl-${esc(m.level)}">${esc(m.level)} ${esc(m.category)} · Final</span></span><span class="fc-tr"><img class="fc-st" src="sterling_white.png" alt="Sterling">${clock}</span></div>
+    <div class="fc-head"><span class="fc-tl"><img class="fc-logo" src="logo.png" alt="Asian Gala"><span class="ls-title fc-title lvl-${esc(m.level)}">${esc(m.level)} ${esc(m.category)} · Final</span>${live ? '<i class="fc-live" title="On court"></i>' : ''}</span><span class="fc-tr"><img class="fc-st" src="sterling_white.png" alt="Sterling">${clock}</span></div>
     <div class="fc-rows">${row(1)}${row(2)}</div>
-    <div class="fc-foot">${pill}<span class="fc-brand">ASIAN GALA</span></div>
   </div>`;
 }
 function matchCardHtml(m, opts) {
