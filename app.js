@@ -341,7 +341,7 @@ function finalCardHtml(m) {
   return `<div class="match-card fc ${m.category} lv-${esc(m.level)} ${live ? 'live' : ''} ${done ? 'completed' : ''}" data-mid="${esc(m.id)}">
     <div class="fc-head"><span class="fc-tl"><img class="fc-logo" src="logo.png" alt="Asian Gala"><span class="ls-title fc-title lvl-${esc(m.level)}">${esc(m.level)} ${esc(m.category)} · Final</span></span><span class="fc-tr"><img class="fc-st" src="sterling_white.png" alt="Sterling">${clock}</span></div>
     <div class="fc-rows">${row(1)}${row(2)}</div>
-    <div class="fc-foot">${pill}<span>${esc(m.court || '')}${m.court ? ' · ' : ''}${esc(shortDay(m.date))} ${+m.date.slice(8)} Dec · ${esc(m.start)}</span></div>
+    <div class="fc-foot">${pill}<span class="fc-brand">ASIAN GALA</span></div>
   </div>`;
 }
 function matchCardHtml(m, opts) {

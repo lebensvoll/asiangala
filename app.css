@@ -872,7 +872,8 @@ body.view-mobile #panel-teams .standings th:last-child { width: 30% !important; 
 .fc-set.stb small { font-family: 'Barlow Condensed', sans-serif; font-size: 10px; letter-spacing: .1em; color: var(--gold); }
 .fc-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 14px 10px; font-family: 'Barlow Condensed', sans-serif; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-secondary); }
 .fc-foot span:last-child { margin-left: auto; }
-.match-card.fc.live { box-shadow: 0 0 0 1px rgba(242,194,107,.7), 0 0 30px -2px rgba(242,194,107,.65), inset 0 0 16px -6px rgba(242,194,107,.45), 0 12px 28px rgba(0,0,0,.45); }
+.match-card.fc.live { border-color: rgba(242,194,107,.85); border-left-color: var(--female); box-shadow: 0 0 0 1px rgba(242,194,107,.55), 0 0 22px -3px rgba(242,194,107,.5), inset 0 0 16px -6px rgba(242,194,107,.4), 0 12px 28px rgba(0,0,0,.45); outline: none; }
+.match-card.fc.Women.live { border-left-color: var(--male); }
 @media (max-width: 640px) { .fc-names span { font-size: 17px; } .fc-set { width: 34px; height: 42px; font-size: 23px; } .fc-logo { height: 26px; } .ls-title.fc-title { font-size: 15px !important; } }
 body.view-mobile .fc-names span { font-size: 17px; } body.view-mobile .fc-set { width: 34px; height: 42px; font-size: 23px; }
 /* finals in the schedule: wider card (≈1.5×); serve ball right next to the serving pair's names */
@@ -882,3 +883,4 @@ body.view-mobile .fc-names span { font-size: 17px; } body.view-mobile .fc-set { 
 .fc-srv { justify-content: flex-start; }
 .fc-names span { font-size: 21px; }
 .bracket .match-card.fc { width: 100%; max-width: 500px; }
+.fc-brand { font-family: "Anton", sans-serif; letter-spacing: .14em; color: var(--gold); opacity: .85; }
