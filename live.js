@@ -112,6 +112,7 @@
       if (U.num(R[`S${k + 1} TB T1`]) != null || U.num(R[`S${k + 1} TB T2`]) != null) s.tb[k] = [n0(R[`S${k + 1} TB T1`]), n0(R[`S${k + 1} TB T2`])];
     }
     if (isStb(m, 2)) s.g[2] = [n0(R['TB T1']), n0(R['TB T2'])];
+    const i = cur(m, s); if (inTb(m, s, i) && s.tb[i]) { s.p = s.tb[i]; delete s.tb[i]; }   // tie-break still in play
     return s;
   }
   const anyScore = s => s.g.some(x => x[0] + x[1] > 0) || s.p[0] + s.p[1] > 0;
@@ -120,7 +121,8 @@
     for (let k = 0; k < 3; k++) {
       const stb = isStb(m, k), on = !stb && s.g[k][0] + s.g[k][1] > 0;
       f[`S${k + 1} T1`] = on ? String(s.g[k][0]) : ''; f[`S${k + 1} T2`] = on ? String(s.g[k][1]) : '';
-      const t = !stb && s.tb && s.tb[k] && setDone(m, s, k) ? s.tb[k] : null;
+      const t = !stb && s.tb && s.tb[k] && setDone(m, s, k) ? s.tb[k]
+        : !stb && !done && k === cur(m, s) && inTb(m, s, k) && s.p[0] + s.p[1] > 0 ? s.p : null;   // tie-break in play: live points
       f[`S${k + 1} TB T1`] = t ? String(t[0]) : ''; f[`S${k + 1} TB T2`] = t ? String(t[1]) : '';
     }
     const st2 = isStb(m, 2) && s.g[2][0] + s.g[2][1] > 0;
@@ -384,6 +386,14 @@
     setTimeout(() => { openFocus(id); align(); }, FOCUS ? 400 : 0);
   }
   // the score form (Schedule / Draw) gets a second mode below it: point-by-point scoreboard
+  // classic Score form on a match scored on the live board: the live board has priority
+  AG.liveCtrl = id => { const m = AG.APP.matchById[id]; return m ? ctrlOf(m) : ''; };
+  AG.liveAdopt = (id, fields) => {            // classic form saved by the controlling device: the board continues from these numbers
+    const m = AG.APP.matchById[id]; if (!m || !ALL[id]) return;
+    const s = st(id), sh = fromSheet(Object.assign({}, m, { row: Object.assign({}, m.row, fields) }));
+    s.hist.push(clone(s)); Object.assign(s, { g: sh.g, p: sh.p, tb: sh.tb });
+    s.pushed = fieldsOf(m, s); save(); draw(id);
+  };
   AG.livePreview = (m, body) => {
     if (!ROUNDS.includes(m.round)) return;
     const sec = document.createElement('div'); sec.className = 'mdx-live';

@@ -142,6 +142,7 @@
       court: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="9"/></svg>',
       wo: '<svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/></svg>' };
     const chip = (grp, v, label, icon, sub) => `<button type="button" class="mdx-chip" data-g="${grp}" data-v="${esc(v)}">${icon || ''}<span><b>${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></button>`;
+    const lc = AG.liveCtrl ? AG.liveCtrl(m.id) : '', lcMine = !!lc && lc === refName();
     body.innerHTML = `<div class="adm-form mdx">
       <div class="mdx-score">
         <div class="mdx-sets">${boxes}</div>
@@ -163,6 +164,7 @@
         <div class="adm-row2">${teamSel(1)}${teamSel(2)}</div>
         <div class="adm-field"><label>Note</label><input type="text" data-f="Note" value="${esc(f.Note)}" maxlength="200"></div>
         ${edits[m.id] && !edits[m.id].synced ? '<div class="adm-hint" style="color:var(--walkover)">This match has an unsynced change on this device.</div>' : ''}
+        ${lc ? `<div class="adm-hint" style="color:var(--walkover)">${lcMine ? 'You score this match on the live board. Saving here also moves the live board to these numbers.' : `Scored on the live board by ${esc(lc)}. The live board has priority: change the score there, or Take control first.`}</div>` : ''}
       </div>
     </div>`;
     if (AG.livePreview) AG.livePreview(m, body);   // SQ / SF / F: point-by-point scoreboard below the form
@@ -189,6 +191,7 @@
       inp.addEventListener('input', () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 2); check(); });
     });
     check();
+    if (lc && !lcMine) { body.querySelectorAll('.adm-stepper input, .adm-stepper button, #edClear, .mdx-chip[data-g="st"], .mdx-chip[data-g="win"]').forEach(el => { el.disabled = true; }); body.querySelector('.mdx-sets').style.opacity = '.45'; }
     body.querySelector('#edCancel').onclick = () => AG.closePanel('matchDrawer');
     body.querySelector('#edClear').onclick = () => { body.querySelectorAll('.adm-stepper input').forEach(i => { i.value = ''; }); body.querySelector('#edStatus').value = 'Auto'; body.querySelector('#edWinner').value = ''; paint(); check(); };
     body.querySelector('#edSave').onclick = () => {
@@ -198,11 +201,13 @@
       body.querySelectorAll('[data-f]').forEach(el => { nf[el.dataset.f] = el.value.trim(); });
       nf.Status = stv === 'Walkover' ? 'Walkover' : stv === 'In Progress' && !r.any ? 'In Progress' : r.complete ? 'Completed' : r.any ? 'In Progress' : 'Scheduled';
       nf.Winner = stv === 'Walkover' ? win : r.complete ? String(r.side) : (win || '');
+      if (lc && !lcMine) SCORE.concat(['Status', 'Winner']).forEach(h => { delete nf[h]; });   // live board has priority: keep its score
       const changed = {}; Object.keys(nf).forEach(h => { const old = h === 'Date' ? m.date : h === 'Start' ? m.start : U.str(m.row[h]); if (String(nf[h]) !== String(old)) changed[h] = nf[h]; });
       if (!Object.keys(changed).length) { AG.closePanel('matchDrawer'); return; }
       const prev = edits[m.id] && !edits[m.id].synced ? edits[m.id].fields : {};
       edits[m.id] = { fields: Object.assign({}, prev, changed), ts: Date.now(), synced: false }; saveEdits();
       log.unshift({ ts: Date.now(), id: m.id, match: `${m.id} ${name(1)} v ${name(2)}`, fields: changed, device: S.device || '' }); log = log.slice(0, 500); lsSet(LS.log, log);
+      if (lcMine && AG.liveAdopt && SCORE.some(h => h in changed)) AG.liveAdopt(m.id, changed);
       AG.closePanel('matchDrawer'); AG.rebuild(); renderBar(); toast(online() ? 'Saved · syncing…' : 'Saved on this device');
       if (S.autoCsv) downloadMatches(); flush();
     };
