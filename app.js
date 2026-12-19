@@ -36,7 +36,7 @@ function formatOf(m) {
   if (m.level === 'Amateur') return { sets: 3, games: 6, decider: 'mtb', tb: 10, label: '2 sets to 6 · STB to 10 at 1-1' };
   // Finals 20 Dec: Pro Men best of 3 sets; Advanced (men + women) and Pro Women 2 sets + super TB to 10 at 1-1
   if (m.round === 'F') return (m.level === 'Pro' && m.category === 'Men')
-    ? { sets: 3, games: 6, decider: 'set', label: 'Best of 3 sets · TB to 7 at 6-6' }
+    ? { sets: 3, games: 6, decider: 'set', label: 'Best of 3 sets · star point · TB to 7 at 6-6' }
     : { sets: 3, games: 6, decider: 'mtb', tb: 10, label: '2 sets · TB to 7 at 6-6 · STB to 10 at 1-1' };
   // Advanced groups + semi-finals: 2 sets, TB to 7 at 6-6, super TB to 10 at 1-1.
   // S3 T1/T2 = total tie-break points won in sets 1-2 (group standings, rule 3).
@@ -303,7 +303,7 @@ function scoreCells(m, k) {
 }
 // running match clock on the cards (start sent by the live board as [T0: ms] in Note)
 function runClock(t0) { const t = Math.max(0, Math.floor((Date.now() - t0) / 1000)), h = Math.floor(t / 3600), mm = Math.floor(t / 60) % 60, ss = t % 60, p = n => String(n).padStart(2, '0'); return (h ? h + ':' + p(mm) : p(mm)) + ':' + p(ss); }
-setInterval(() => document.querySelectorAll('.match-start.run').forEach(el => { const v = runClock(+el.dataset.t0), n = el.lastChild; if (n && n.nodeType === 3 && n.textContent !== v) n.textContent = v; }), 1000);
+setInterval(() => document.querySelectorAll('.match-start.run').forEach(el => { const v = runClock(+el.dataset.t0), n = el.lastChild; if (n && n.nodeType === 3 && n.textContent !== v) { n.textContent = v; el.classList.toggle('hr', v.length > 5); } }), 1000);
 // stopwatch shown on matches ended by the time limit (note starts 'Time limit reached')
 const TIMER_ICON = '<span class="timer-ic" tabindex="0" data-tip="Time limit"><svg role="img" aria-label="Ended on time limit" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2.5 2"></path><path d="M9.5 2.5h5"></path><path d="M12 2.5v2.5"></path></svg></span>';
 const stageLabel = m => `${m.level} ${m.category} · ${ROUND_NAME[m.round] || m.round}`;
@@ -336,7 +336,7 @@ function finalCardHtml(m) {
     if (!tiles && !done) tiles = `<span class="fc-set off"></span><span class="fc-set off"></span>`;
     return `<div class="fc-row${win ? ' win' : lose ? ' lose' : ''}"><div class="fc-names">${nameSpans(sd)}</div><span class="fc-srv">${live && m.srv === k ? '<img src="bullpadel_white.png" alt="Serving">' : ''}</span><div class="fc-sets">${tiles}</div></div>`;
   };
-  const clock = live && m.t0 ? `<b class="match-start run fc-clock" data-t0="${m.t0}">${runClock(m.t0)}</b>` : done ? (m.dur ? `<b class="fc-clock done">${esc(m.dur)}</b>` : '') : `<b class="fc-clock">${esc(m.start)}</b>`;
+  const clock = live && m.t0 ? `<b class="match-start run fc-clock${runClock(m.t0).length > 5 ? ' hr' : ''}" data-t0="${m.t0}">${runClock(m.t0)}</b>` : done ? (m.dur ? `<b class="fc-clock done${m.dur.length > 5 ? ' hr' : ''}">${esc(m.dur)}</b>` : '') : `<b class="fc-clock">${esc(m.start)}</b>`;
   const pill = live ? '<span class="status-pill InProgress">On court</span>' : done ? '<span class="status-pill Completed">Final result</span>' : '';
   return `<div class="match-card fc ${m.category} lv-${esc(m.level)} ${live ? 'live' : ''} ${done ? 'completed' : ''}" data-mid="${esc(m.id)}">
     <div class="fc-head"><span class="fc-tl"><img class="fc-logo" src="logo.png" alt="Asian Gala"><span class="ls-title fc-title lvl-${esc(m.level)}">${esc(m.level)} ${esc(m.category)} · Final</span></span><span class="fc-tr"><img class="fc-st" src="sterling_white.png" alt="Sterling">${clock}</span></div>
@@ -583,7 +583,7 @@ function renderFormat() {
     ['Pro women · Semi-final', '2 sets to 6', 'To 7 at 6-6', 'STB to 10 at 1-1'],
     ['Advanced finals · men and women (Sun 20 Dec)', '2 sets to 6', 'To 7 at 6-6', 'STB to 10 at 1-1'],
     ['Pro women · Final (Sun 20 Dec)', '2 sets to 6', 'To 7 at 6-6', 'STB to 10 at 1-1'],
-    ['Pro men · Final (Sun 20 Dec)', 'Best of 3 sets', 'To 7 at 6-6', 'Third set'],
+    ['Pro men · Final (Sun 20 Dec)', 'Best of 3 sets · star point', 'To 7 at 6-6', 'Third set'],
   ];
   document.getElementById('formatContent').innerHTML = `
     <div class="day-section"><div class="day-title">Match formats</div>
@@ -591,7 +591,7 @@ function renderFormat() {
         <tr><th class="team-col">Stage</th><th>Format</th><th>Tie-break</th><th>Decider</th></tr>
         ${fmtRows.map(r => { const d = (r[0].match(/\s*\(([^)]+)\)\s*$/) || [])[1] || '', st = r[0].replace(/\s*\([^)]+\)\s*$/, ''); return `<tr${r[4] ? ' style="opacity:.45"' : ''}><td class="team-col"${d ? ` title="${esc(d)}"` : ''}>${esc(st)}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`; }).join('')}
       </table></div>
-      <div class="panel-note" style="margin-top:10px;"><b>Golden point at 40-40</b> in all matches.</div>
+      <div class="panel-note" style="margin-top:10px;"><b>Golden point at every deuce (40-40)</b> in all matches, except the <b>Pro Men Final</b>: <b>Star Point</b> · the first two deuces are played with advantage; at the third deuce one deciding point wins the game.</div>
       <div class="panel-note" style="margin-top:6px;font-style:italic;">Formats may change at the discretion of the Tournament Director.</div></div>
     <div class="day-section"><div class="day-title">Tournament at a glance</div>
       <div class="lv-grid">${LV_CARDS.map(c => `<div class="lv-card ${c.cls}"><div class="lv-head"><span class="lv-name">${c.name}</span><span class="lv-when">${c.when}</span></div>

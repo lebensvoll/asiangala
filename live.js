@@ -12,12 +12,12 @@
   const AG = window.AG, U = AG.util, esc = U.esc;
   const KEY = 'ag-live-score';
   const ROUNDS = ['SQ', 'SF', 'F'];   // Pro men SF qualifiers, semi-finals, finals
-  const PTS = ['0', '15', '30', '40'];
+  const PTS = ['0', '15', '30', '40', 'Ad'];   // 'Ad' only in star-point games (Pro Men final)
   let ALL = {}; try { ALL = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ALL)); } catch (e) {} };
   const blank = () => ({ g: [[0, 0], [0, 0], [0, 0]], p: [0, 0], srv: 1, tb: {}, hist: [] });
   const st = id => (ALL[id] = ALL[id] || blank());
-  const clone = s => JSON.parse(JSON.stringify({ g: s.g, p: s.p, srv: s.srv, tb: s.tb || {}, brk: s.brk || null }));
+  const clone = s => JSON.parse(JSON.stringify({ g: s.g, p: s.p, srv: s.srv, tb: s.tb || {}, brk: s.brk || null, dc: s.dc || 0 }));
 
   // ---------------------------------------------------------- scoring rules
   const fmt = m => m.fmt || AG.formatOf(m);
@@ -49,6 +49,12 @@
       else if (t % 2 === 1) s.srv = 3 - s.srv;
       return;
     }
+    if (starOn(m)) {                     // star point (Pro Men final): two advantages, the third deuce is one deciding point
+      if (s.p[side] < 3) { s.p[side]++; if (s.p[0] === 3 && s.p[1] === 3) s.dc = (s.dc || 0) + 1; return; }
+      if (s.p[o] === 4) { s.p = [3, 3]; s.dc = (s.dc || 0) + 1; return; }               // advantage lost: deuce again
+      if (s.p[side] === 3 && s.p[o] === 3 && (s.dc || 0) < 3) { s.p[side] = 4; return; } // deuce 1 or 2: advantage
+      s.g[i][side]++; s.p = [0, 0]; s.dc = 0; s.srv = 3 - s.srv; return;               // Ad + point, 40 v <40, or star point
+    }
     if (s.p[side] < 3) { s.p[side]++; return; }
     s.g[i][side]++; s.p = [0, 0]; s.srv = 3 - s.srv;   // golden point: 40 + point = game
     void o;
@@ -56,15 +62,18 @@
   function unpoint(m, s, side) {
     const i = cur(m, s);
     if (isStb(m, i)) { if (s.g[i][side] > 0) s.g[i][side]--; return; }
-    if (s.p[side] > 0) s.p[side]--;
+    if (s.p[side] === 4) { s.p[side] = 3; return; }                       // take the advantage back
+    if (s.p[side] > 0) { if (s.p[0] === 3 && s.p[1] === 3 && s.dc) s.dc--; s.p[side]--; }
   }
   function game(m, s, i, side, d) { s.g[i][side] = Math.max(0, s.g[i][side] + d); s.p = [0, 0]; if (s.tb && s.tb[i] && !(Math.max(...s.g[i]) === 7 && Math.min(...s.g[i]) === 6)) delete s.tb[i]; }
 
+  const starOn = m => m.level === 'Pro' && m.category === 'Men' && m.round === 'F';
+  const starPoint = (m, s) => starOn(m) && !inTb(m, s, cur(m, s)) && s.p[0] === 3 && s.p[1] === 3 && (s.dc || 0) >= 3;
   function pointState(m, s) {           // 'match' | 'set' | ''
     if (over(m, s)) return '';
     let best = '';
     for (const side of [0, 1]) {
-      const t = JSON.parse(JSON.stringify({ g: s.g, p: s.p, srv: s.srv, tb: s.tb || {} }));
+      const t = JSON.parse(JSON.stringify({ g: s.g, p: s.p, srv: s.srv, tb: s.tb || {}, dc: s.dc || 0 }));
       const before = setsWon(m, t)[side]; point(m, t, side);
       if (over(m, t)) return 'match';
       if (setsWon(m, t)[side] > before) best = 'set';
@@ -74,7 +83,7 @@
   const clock = ms => { const t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), mm = Math.floor(t / 60) % 60, ss = t % 60;
     return (h ? h + ':' + String(mm).padStart(2, '0') : String(mm).padStart(2, '0')) + ':' + String(ss).padStart(2, '0'); };
   const tval = s => s.tm ? clock((s.te || Date.now()) - s.tm) : '00:00';   // te: stopped on match point
-  setInterval(() => document.querySelectorAll('.ls-timer[data-run="1"] b').forEach(b => { const s = ALL[b.closest('.ls-timer').dataset.lst]; if (s) { const v = tval(s); if (b.textContent !== v) b.textContent = v; } }), 100);
+  setInterval(() => document.querySelectorAll('.ls-timer[data-run="1"] b').forEach(b => { const s = ALL[b.closest('.ls-timer').dataset.lst]; if (s) { const v = tval(s); if (b.textContent !== v) { b.textContent = v; b.classList.toggle('hr', v.length > 5); } } }), 100);
   // break timers tick on the same second boundary as the match timer
   const snap = (s, t) => s.tm ? s.tm + Math.ceil((t - s.tm) / 1000) * 1000 : t;
 
@@ -241,7 +250,7 @@
     const round = AG.ROUND_NAME[m.round] || m.round;
     const f = fmt(m);
     return `<article class="ls-card ${esc(m.category)} rnd-${esc(m.round)} lv-${esc(m.level)}${locked ? ' locked' : ''}" id="ls-${esc(m.id)}">
-      <header class="ls-head"><span class="ls-tl"><img class="ls-logo" src="logo.png" alt="Asian Gala"><span class="ls-title lvl-${esc(m.level)}" style="${shine(m.id)}">${esc(m.level)} ${esc(m.category)} · ${esc(round)}</span></span>${(() => { const ps = pointState(m, s); return ps ? `<span class="ls-mp ${ps}">${ps === 'match' ? 'Match point' : 'Set point'}</span>` : ''; })()}${brkHtml(m.id, s)}<button type="button" class="ls-timer" data-lst="${esc(m.id)}" data-run="${s.tm && !s.te ? 1 : 0}" title="Tap to start · hold 3 s to reset"><img class="ls-st" src="sterling_white.png" alt="Sterling"><b>${tval(s)}</b><span class="ls-hold"></span></button></header>
+      <header class="ls-head"><span class="ls-tl"><img class="ls-logo" src="logo.png" alt="Asian Gala"><span class="ls-title lvl-${esc(m.level)}" style="${shine(m.id)}">${esc(m.level)} ${esc(m.category)} · ${esc(round)}</span></span>${(() => { const ps = pointState(m, s), sp = !done && starPoint(m, s); return (sp ? '<span class="ls-mp star">Star point</span>' : '') + (ps ? `<span class="ls-mp ${ps}">${ps === 'match' ? 'Match point' : 'Set point'}</span>` : ''); })()}${brkHtml(m.id, s)}<button type="button" class="ls-timer" data-lst="${esc(m.id)}" data-run="${s.tm && !s.te ? 1 : 0}" title="Tap to start · hold 3 s to reset"><img class="ls-st" src="sterling_white.png" alt="Sterling"><b${tval(s).length > 5 ? ' class="hr"' : ''}>${tval(s)}</b><span class="ls-hold"></span></button></header>
       <div class="ls-board${win3 ? ' has-tb' : ''}">
         <div class="ls-main">
           ${row(0)}${row(1)}

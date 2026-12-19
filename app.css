@@ -885,3 +885,8 @@ body.view-mobile .fc-names span { font-size: 17px; } body.view-mobile .fc-set { 
 .bracket .match-card.fc { width: 100%; max-width: 500px; }
 .fc-brand { font-family: "Anton", sans-serif; letter-spacing: .14em; color: var(--gold); opacity: .85; }
 body:not(.is-admin) .slot-meta { display: none; }   /* public: no "1 match · Amateur Final" next to the slot time */
+/* star point bubble (Pro Men final) */
+.ls-mp.star { color: #e8f4ff; border-color: rgba(120,190,255,.85); background: rgba(60,130,220,.18); box-shadow: 0 0 16px rgba(90,170,255,.55), inset 0 0 10px rgba(90,170,255,.25); text-shadow: 0 0 9px rgba(140,200,255,.9); }
+/* timers: fixed width (right-aligned) so the Sterling logo next to them never jumps; wider once the hour shows */
+.ls-timer b, .fc-clock { display: inline-block; text-align: right; min-width: 4.7ch; }
+.ls-timer b.hr, .fc-clock.hr { min-width: 6.2ch; }
