@@ -150,7 +150,7 @@ function buildModel(raw) {
     const p1 = str(o['Player 1']), p2 = str(o['Player 2']), pos = str(o['Draw position']);
     const named = !!(p1 || p2);
     return { id: str(o['Team ID']), level: str(o['Level']), category: str(o['Category']), pos, seed: str(o['Seed']),
-      p1, p2, named, name: named ? [p1, p2].filter(Boolean).join(' / ') : `Pair ${pos}`, status: str(o['Status']), note: str(o['Note']).replace(/\s*\[LIVE:[^\]]*\]/g, '').trim() };
+      p1, p2, named, name: named ? [p1, p2].filter(Boolean).join(' / ') : `Pair ${pos}`, status: str(o['Status']), note: str(o['Note']).replace(/\s*\[(LIVE|TIME):[^\]]*\]/g, '').trim() };
   });
   A.teamById = {}; A.teams.forEach(t => { A.teamById[t.id] = t; });
   A.matches = rowsToObjects(raw.matches, TAB_KEY.matches).filter(o => !(HIDE_PRO && HIDE_MATCHES.includes(str(o['Match ID'])))).map(o => {
@@ -159,7 +159,7 @@ function buildModel(raw) {
       date: normDate(o['Date']), start: normTime(o['Start']), end: normTime(o['End']), court: str(o['Court']),
       t1id: str(o['Team 1 ID']), t2id: str(o['Team 2 ID']), src1: str(o['Team 1 Source']), src2: str(o['Team 2 Source']),
       sets: SCORE_KEYS.map(([a, b], i) => ({ a: num(o[a]), b: num(o[b]), ta: num(o[`S${i + 1} TB T1`]), tb: num(o[`S${i + 1} TB T2`]) })), tb: { a: num(o['TB T1']), b: num(o['TB T2']) },
-      statusRaw: str(o['Status']), winnerRaw: num(o['Winner']), note: str(o['Note']).replace(/\s*\[LIVE:[^\]]*\]/g, '').trim() };
+      statusRaw: str(o['Status']), winnerRaw: num(o['Winner']), note: str(o['Note']).replace(/\s*\[(LIVE|TIME):[^\]]*\]/g, '').trim() };
     m.fmt = formatOf(m); return m;
   });
   A.matches.sort(timeSort);

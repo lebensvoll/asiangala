@@ -73,7 +73,7 @@
   }
   const clock = ms => { const t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), mm = Math.floor(t / 60) % 60, ss = t % 60;
     return (h ? h + ':' + String(mm).padStart(2, '0') : String(mm).padStart(2, '0')) + ':' + String(ss).padStart(2, '0'); };
-  const tval = s => s.tm ? clock(Date.now() - s.tm) : '00:00';
+  const tval = s => s.tm ? clock((s.te || Date.now()) - s.tm) : '00:00';   // te: stopped on match point
   setInterval(() => document.querySelectorAll('.ls-timer[data-run="1"] b').forEach(b => { const s = ALL[b.closest('.ls-timer').dataset.lst]; if (s) { const v = tval(s); if (b.textContent !== v) b.textContent = v; } }), 100);
   // break timers tick on the same second boundary as the match timer
   const snap = (s, t) => s.tm ? s.tm + Math.ceil((t - s.tm) / 1000) * 1000 : t;
@@ -178,6 +178,10 @@
       const b4 = { sw: setsWon(m, s)[0] + setsWon(m, s)[1], i: cur(m, s) }; b4.gt = s.g[b4.i][0] + s.g[b4.i][1];
       inc(m, s); autoBrk(m, s, b4, now);
     }
+    if (over(m, s) && s.tm && !s.te) {        // match point: stop the timer and log the duration ([TIME: …] in Note, hidden on the public page)
+      s.te = now; const base = U.str(m.row && m.row['Note']).replace(/\s*\[TIME:[^\]]*\]/g, '').trim();
+      ADM() && ctrlOf(m) === myRole() && ADM().queue(id, { Note: (base ? base + ' ' : '') + `[TIME: ${clock(s.te - s.tm)}]` });
+    }
     save(); push(id); draw(id);
   }
 
@@ -200,6 +204,7 @@
   }
   function card(m) {
     const s = viewState(m), i = cur(m, s), done = over(m, s), sw = setsWon(m, s);
+    if (done && s.tm && !s.te) { s.te = Date.now(); save(); } else if (!done && s.te) { delete s.te; save(); }   // match over: timer stops and stays visible
     const ctrl = ctrlOf(m), role = myRole(), mine = !!ctrl && ctrl === role, locked = !!ctrl && !mine;
     const win = done ? (sw[0] > sw[1] ? 0 : 1) : -1;
     const stbOn = isStb(m, 2) && ((!done && i === 2) || s.g[2][0] + s.g[2][1] > 0);
@@ -228,7 +233,7 @@
     const round = AG.ROUND_NAME[m.round] || m.round;
     const f = fmt(m);
     return `<article class="ls-card ${esc(m.category)} rnd-${esc(m.round)} lv-${esc(m.level)}${locked ? ' locked' : ''}" id="ls-${esc(m.id)}">
-      <header class="ls-head"><span class="ls-tl"><img class="ls-logo" src="logo.png" alt="Asian Gala"><span class="ls-title lvl-${esc(m.level)}" style="${shine(m.id)}">${esc(m.level)} ${esc(m.category)} · ${esc(round)}</span></span>${(() => { const ps = pointState(m, s); return ps ? `<span class="ls-mp ${ps}">${ps === 'match' ? 'Match point' : 'Set point'}</span>` : ''; })()}${brkHtml(m.id, s)}<button type="button" class="ls-timer" data-lst="${esc(m.id)}" data-run="${s.tm ? 1 : 0}" title="Tap to start · hold 3 s to reset"><img class="ls-st" src="sterling_white.png" alt="Sterling"><b>${tval(s)}</b><span class="ls-hold"></span></button></header>
+      <header class="ls-head"><span class="ls-tl"><img class="ls-logo" src="logo.png" alt="Asian Gala"><span class="ls-title lvl-${esc(m.level)}" style="${shine(m.id)}">${esc(m.level)} ${esc(m.category)} · ${esc(round)}</span></span>${(() => { const ps = pointState(m, s); return ps ? `<span class="ls-mp ${ps}">${ps === 'match' ? 'Match point' : 'Set point'}</span>` : ''; })()}${brkHtml(m.id, s)}<button type="button" class="ls-timer" data-lst="${esc(m.id)}" data-run="${s.tm && !s.te ? 1 : 0}" title="Tap to start · hold 3 s to reset"><img class="ls-st" src="sterling_white.png" alt="Sterling"><b>${tval(s)}</b><span class="ls-hold"></span></button></header>
       <div class="ls-board${win3 ? ' has-tb' : ''}">
         <div class="ls-main">
           ${row(0)}${row(1)}
@@ -363,7 +368,7 @@
   document.addEventListener('pointerdown', e => {
     const b = e.target.closest('.ls-timer'); if (!b) return;
     b.classList.add('holding');
-    HOLD = { b, t: setTimeout(() => { const s = st(b.dataset.lst); delete s.tm; save(); SKIP = true; b.classList.remove('holding'); draw(b.dataset.lst); HOLD = null; }, 3000) };
+    HOLD = { b, t: setTimeout(() => { const s = st(b.dataset.lst); delete s.tm; delete s.te; save(); SKIP = true; b.classList.remove('holding'); draw(b.dataset.lst); HOLD = null; }, 3000) };
   });
   const cancelHold = () => { if (HOLD) { clearTimeout(HOLD.t); HOLD.b.classList.remove('holding'); HOLD = null; } };
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => document.addEventListener(ev, e => { if (HOLD && (ev !== 'pointerleave' || e.target === HOLD.b)) cancelHold(); }, true));
