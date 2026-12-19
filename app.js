@@ -150,7 +150,7 @@ function buildModel(raw) {
     const p1 = str(o['Player 1']), p2 = str(o['Player 2']), pos = str(o['Draw position']);
     const named = !!(p1 || p2);
     return { id: str(o['Team ID']), level: str(o['Level']), category: str(o['Category']), pos, seed: str(o['Seed']),
-      p1, p2, named, name: named ? [p1, p2].filter(Boolean).join(' / ') : `Pair ${pos}`, status: str(o['Status']), note: str(o['Note']).replace(/\s*\[(LIVE|TIME|T0):[^\]]*\]/g, '').trim() };
+      p1, p2, named, name: named ? [p1, p2].filter(Boolean).join(' / ') : `Pair ${pos}`, status: str(o['Status']), note: str(o['Note']).replace(/\s*\[(LIVE|TIME|T0|SRV):[^\]]*\]/g, '').trim() };
   });
   A.teamById = {}; A.teams.forEach(t => { A.teamById[t.id] = t; });
   A.matches = rowsToObjects(raw.matches, TAB_KEY.matches).filter(o => !(HIDE_PRO && HIDE_MATCHES.includes(str(o['Match ID'])))).map(o => {
@@ -159,7 +159,7 @@ function buildModel(raw) {
       date: normDate(o['Date']), start: normTime(o['Start']), end: normTime(o['End']), court: str(o['Court']),
       t1id: str(o['Team 1 ID']), t2id: str(o['Team 2 ID']), src1: str(o['Team 1 Source']), src2: str(o['Team 2 Source']),
       sets: SCORE_KEYS.map(([a, b], i) => ({ a: num(o[a]), b: num(o[b]), ta: num(o[`S${i + 1} TB T1`]), tb: num(o[`S${i + 1} TB T2`]) })), tb: { a: num(o['TB T1']), b: num(o['TB T2']) },
-      statusRaw: str(o['Status']), winnerRaw: num(o['Winner']), t0: +((/\[T0:\s*(\d+)\]/.exec(str(o['Note'])) || [])[1] || 0), note: str(o['Note']).replace(/\s*\[(LIVE|TIME|T0):[^\]]*\]/g, '').trim() };
+      statusRaw: str(o['Status']), winnerRaw: num(o['Winner']), t0: +((/\[T0:\s*(\d+)\]/.exec(str(o['Note'])) || [])[1] || 0), srv: +((/\[SRV:\s*([12])\]/.exec(str(o['Note'])) || [])[1] || 0), dur: ((/\[TIME:\s*([^\]]+)\]/.exec(str(o['Note'])) || [])[1] || '').trim(), note: str(o['Note']).replace(/\s*\[(LIVE|TIME|T0|SRV):[^\]]*\]/g, '').trim() };
     m.fmt = formatOf(m); return m;
   });
   A.matches.sort(timeSort);
@@ -316,8 +316,37 @@ function statusLabel(m) {
   if (AG.APP.nextIds && AG.APP.nextIds.has(m.id)) return 'Up next';
   return '';
 }
+// finals: card in the look of the live board 2.0 (logos, set tiles, Bullpadel ball on the serving pair; no points)
+function finalCardHtml(m) {
+  const live = m.status === 'In Progress', done = m.finished || m.drawn, wo = m.status === 'Walkover';
+  const fmt = m.fmt || {}, mtb = fmt.decider === 'mtb';
+  const sets = (mtb ? m.sets.slice(0, 2) : m.sets).map((x, i) => ({ x, i })).filter(o => o.x.a != null || o.x.b != null);
+  const stb = mtb && (m.tb.a != null || m.tb.b != null);
+  const curI = live ? (stb ? -1 : sets.length ? sets[sets.length - 1].i : 0) : -2;
+  const setDoneG = x => { const hi = Math.max(x.a || 0, x.b || 0), lo = Math.min(x.a || 0, x.b || 0); return (hi >= 6 && hi - lo >= 2) || hi === 7; };
+  const nameSpans = sd => sd.team ? (sd.team.named ? [sd.team.p1, sd.team.p2].filter(Boolean) : [sd.team.name]).map(n => `<span>${esc(n)}</span>`).join('') : `<span class="tbd">${esc(sd.label)}</span>`;
+  const row = k => {
+    const sd = k === 1 ? m.side1 : m.side2, win = done && m.winnerSide === k, lose = done && m.winnerSide && m.winnerSide !== k;
+    let tiles = wo ? (win ? '<span class="fc-set">WO</span>' : '') : sets.map(({ x, i }) => {
+      const v = k === 1 ? x.a : x.b, o = k === 1 ? x.b : x.a, t = k === 1 ? x.ta : x.tb;
+      const lost = setDoneG(x) && (v || 0) < (o || 0);
+      return `<span class="fc-set${i === curI && !setDoneG(x) ? ' now' : ''}${lost ? ' lost' : ''}">${v != null ? v : 0}${t != null ? `<sup>${t}</sup>` : ''}</span>`;
+    }).join('');
+    if (!wo && stb) { const v = k === 1 ? m.tb.a : m.tb.b, o = k === 1 ? m.tb.b : m.tb.a; tiles += `<span class="fc-set stb${live ? ' now' : ''}${done && (v || 0) < (o || 0) ? ' lost' : ''}"><small>STB</small>${v != null ? v : 0}</span>`; }
+    if (!tiles && !done) tiles = `<span class="fc-set off"></span><span class="fc-set off"></span>`;
+    return `<div class="fc-row${win ? ' win' : lose ? ' lose' : ''}"><div class="fc-names">${nameSpans(sd)}</div><span class="fc-srv">${live && m.srv === k ? '<img src="bullpadel_white.png" alt="Serving">' : ''}</span><div class="fc-sets">${tiles}</div></div>`;
+  };
+  const clock = live && m.t0 ? `<b class="match-start run fc-clock" data-t0="${m.t0}">${runClock(m.t0)}</b>` : done ? (m.dur ? `<b class="fc-clock done">${esc(m.dur)}</b>` : '') : `<b class="fc-clock">${esc(m.start)}</b>`;
+  const pill = live ? '<span class="status-pill InProgress">On court</span>' : done ? '<span class="status-pill Completed">Final result</span>' : '';
+  return `<div class="match-card fc ${m.category} lv-${esc(m.level)} ${live ? 'live' : ''} ${done ? 'completed' : ''}" data-mid="${esc(m.id)}">
+    <div class="fc-head"><span class="fc-tl"><img class="fc-logo" src="logo.png" alt="Asian Gala"><span class="ls-title fc-title lvl-${esc(m.level)}">${esc(m.level)} ${esc(m.category)} · Final</span></span><span class="fc-tr"><img class="fc-st" src="sterling_white.png" alt="Sterling">${clock}</span></div>
+    <div class="fc-rows">${row(1)}${row(2)}</div>
+    <div class="fc-foot">${pill}<span>${esc(m.court || '')}${m.court ? ' · ' : ''}${esc(shortDay(m.date))} ${+m.date.slice(8)} Dec · ${esc(m.start)}</span></div>
+  </div>`;
+}
 function matchCardHtml(m, opts) {
   opts = opts || {};
+  if (m.round === 'F' && !opts.plain) return finalCardHtml(m);
   const live = m.status === 'In Progress', done = m.finished || m.drawn, next = !live && AG.APP.nextIds && AG.APP.nextIds.has(m.id);
   const lbl = statusLabel(m), sc = m.status === 'Walkover' ? 'Walkover' : next ? 'Next' : m.status.replace(/\s+/g, '');
   const w1 = done && m.winnerSide === 1, w2 = done && m.winnerSide === 2, wo = m.status === 'Walkover';

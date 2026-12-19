@@ -114,6 +114,7 @@
     if (isStb(m, 2)) s.g[2] = [n0(R['TB T1']), n0(R['TB T2'])];
     const i = cur(m, s); if (inTb(m, s, i) && s.tb[i]) { s.p = s.tb[i]; delete s.tb[i]; }   // tie-break still in play
     const t0 = /\[T0:\s*(\d+)\]/.exec(U.str(R['Note'])); if (t0) s.tm = +t0[1];          // match timer started on the board
+    const sv = /\[SRV:\s*([12])\]/.exec(U.str(R['Note'])); if (sv) s.srv = +sv[1];
     return s;
   }
   const anyScore = s => s.g.some(x => x[0] + x[1] > 0) || s.p[0] + s.p[1] > 0;
@@ -142,8 +143,9 @@
     ADM().queue(m.id, { Note: (base ? base + ' ' : '') + `[LIVE: ${role}]` });
   }
   function tagNote(m, s) {                   // Note = free text + [LIVE: who] [T0: start ms] [TIME: duration]
-    const base = U.str(m.row && m.row['Note']).replace(/\s*\[(LIVE|T0|TIME):[^\]]*\]/g, '').trim();
-    return [base, `[LIVE: ${myRole()}]`, s.tm ? `[T0: ${s.tm}]` : '', s.tm && s.te ? `[TIME: ${clock(s.te - s.tm)}]` : ''].filter(Boolean).join(' ');
+    const base = U.str(m.row && m.row['Note']).replace(/\s*\[(LIVE|T0|TIME|SRV):[^\]]*\]/g, '').trim();
+    const srv = !over(m, s) && (s.srv === 1 || s.srv === 2) && (anyScore(s) || s.tm) ? `[SRV: ${s.srv}]` : '';   // serving pair for the public cards
+    return [base, `[LIVE: ${myRole()}]`, s.tm ? `[T0: ${s.tm}]` : '', s.tm && s.te ? `[TIME: ${clock(s.te - s.tm)}]` : '', srv].filter(Boolean).join(' ');
   }
   function canEdit(id) {
     const m = AG.APP.matchById[id]; if (!m) return false;
