@@ -93,9 +93,9 @@
     if (s.brk && (s.brk.k === 'medical' || s.brk.k === 'technical') && now < s.brk.st + s.brk.d) return;   // a manual break keeps running
     if (over(m, s)) { if (s.brk && (s.brk.k === 'change' || s.brk.k === 'set')) s.brk = null; return; }
     const sw = setsWon(m, s)[0] + setsWon(m, s)[1];
-    if (sw > b4.sw) { s.brk = { k: 'set', st: snap(s, now + 5000), d: BRK.set[1] }; return; }
+    if (sw > b4.sw) { s.brk = { k: 'set', st: snap(s, now), d: BRK.set[1] }; return; }
     const i = cur(m, s), gt = s.g[i][0] + s.g[i][1];
-    if (i === b4.i && !isStb(m, i) && gt > b4.gt && gt % 2 === 1) s.brk = { k: 'change', st: snap(s, now + 5000), d: i > 0 && gt === 1 ? 30e3 : BRK.change[1] };
+    if (i === b4.i && !isStb(m, i) && gt > b4.gt && gt % 2 === 1) s.brk = { k: 'change', st: snap(s, now), d: i > 0 && gt === 1 ? 30e3 : BRK.change[1] };
   }
   const brkLeft = b => Math.max(0, b.d - Math.max(0, Date.now() - b.st));
   function brkHtml(id, s) {
