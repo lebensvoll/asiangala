@@ -884,3 +884,4 @@ body.view-mobile .fc-names span { font-size: 17px; } body.view-mobile .fc-set { 
 .fc-names span { font-size: 21px; }
 .bracket .match-card.fc { width: 100%; max-width: 500px; }
 .fc-brand { font-family: "Anton", sans-serif; letter-spacing: .14em; color: var(--gold); opacity: .85; }
+body:not(.is-admin) .slot-meta { display: none; }   /* public: no "1 match · Amateur Final" next to the slot time */
