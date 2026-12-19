@@ -194,6 +194,7 @@
       s.hist.push(clone(s)); if (s.hist.length > 200) s.hist.shift();
       last = { k: id + k, t: now, snap: clone(s) };
       const b4 = { sw: setsWon(m, s)[0] + setsWon(m, s)[1], i: cur(m, s) }; b4.gt = s.g[b4.i][0] + s.g[b4.i][1];
+      if (!s.tm && !over(m, s)) { s.tm = now; delete s.te; }   // first point / game with the clock at 00:00 starts the match timer
       inc(m, s); autoBrk(m, s, b4, now);
     }
     if (over(m, s) && s.tm && !s.te) {        // match point: stop the timer and log the duration ([TIME: …] in Note, hidden on the public page)
