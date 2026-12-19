@@ -113,6 +113,7 @@
     }
     if (isStb(m, 2)) s.g[2] = [n0(R['TB T1']), n0(R['TB T2'])];
     const i = cur(m, s); if (inTb(m, s, i) && s.tb[i]) { s.p = s.tb[i]; delete s.tb[i]; }   // tie-break still in play
+    const t0 = /\[T0:\s*(\d+)\]/.exec(U.str(R['Note'])); if (t0) s.tm = +t0[1];          // match timer started on the board
     return s;
   }
   const anyScore = s => s.g.some(x => x[0] + x[1] > 0) || s.p[0] + s.p[1] > 0;
@@ -127,7 +128,7 @@
     }
     const st2 = isStb(m, 2) && s.g[2][0] + s.g[2][1] > 0;
     f['TB T1'] = st2 ? String(s.g[2][0]) : ''; f['TB T2'] = st2 ? String(s.g[2][1]) : '';
-    f.Status = done ? 'Completed' : anyScore(s) ? 'In Progress' : 'Scheduled';
+    f.Status = done ? 'Completed' : anyScore(s) || s.tm ? 'In Progress' : 'Scheduled';   // timer started = on court
     f.Winner = done ? String(sw[0] > sw[1] ? 1 : 2) : '';
     return f;
   }
@@ -139,6 +140,10 @@
     s.pushed = sheetFields(m); save();
     const base = U.str(m.row['Note']).replace(MARK, '').trim();
     ADM().queue(m.id, { Note: (base ? base + ' ' : '') + `[LIVE: ${role}]` });
+  }
+  function tagNote(m, s) {                   // Note = free text + [LIVE: who] [T0: start ms] [TIME: duration]
+    const base = U.str(m.row && m.row['Note']).replace(/\s*\[(LIVE|T0|TIME):[^\]]*\]/g, '').trim();
+    return [base, `[LIVE: ${myRole()}]`, s.tm ? `[T0: ${s.tm}]` : '', s.tm && s.te ? `[TIME: ${clock(s.te - s.tm)}]` : ''].filter(Boolean).join(' ');
   }
   function canEdit(id) {
     const m = AG.APP.matchById[id]; if (!m) return false;
@@ -179,8 +184,7 @@
       inc(m, s); autoBrk(m, s, b4, now);
     }
     if (over(m, s) && s.tm && !s.te) {        // match point: stop the timer and log the duration ([TIME: …] in Note, hidden on the public page)
-      s.te = now; const base = U.str(m.row && m.row['Note']).replace(/\s*\[TIME:[^\]]*\]/g, '').trim();
-      ADM() && ctrlOf(m) === myRole() && ADM().queue(id, { Note: (base ? base + ' ' : '') + `[TIME: ${clock(s.te - s.tm)}]` });
+      s.te = now; ADM() && ctrlOf(m) === myRole() && ADM().queue(id, { Note: tagNote(m, s) });
     }
     save(); push(id); draw(id);
   }
@@ -368,14 +372,16 @@
   document.addEventListener('pointerdown', e => {
     const b = e.target.closest('.ls-timer'); if (!b) return;
     b.classList.add('holding');
-    HOLD = { b, t: setTimeout(() => { const s = st(b.dataset.lst); delete s.tm; delete s.te; save(); SKIP = true; b.classList.remove('holding'); draw(b.dataset.lst); HOLD = null; }, 3000) };
+    HOLD = { b, t: setTimeout(() => { const s = st(b.dataset.lst), m0 = AG.APP.matchById[b.dataset.lst]; delete s.tm; delete s.te; save(); if (m0 && ADM() && ctrlOf(m0) === myRole()) { push(b.dataset.lst); ADM().queue(b.dataset.lst, { Note: tagNote(m0, s) }); } SKIP = true; b.classList.remove('holding'); draw(b.dataset.lst); HOLD = null; }, 3000) };
   });
   const cancelHold = () => { if (HOLD) { clearTimeout(HOLD.t); HOLD.b.classList.remove('holding'); HOLD = null; } };
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => document.addEventListener(ev, e => { if (HOLD && (ev !== 'pointerleave' || e.target === HOLD.b)) cancelHold(); }, true));
   document.addEventListener('click', e => {
     const b = e.target.closest('.ls-timer'); if (!b) return;
     if (SKIP) { SKIP = false; return; }
-    const s = st(b.dataset.lst); if (!s.tm) { s.tm = Date.now(); save(); draw(b.dataset.lst); }
+    const id = b.dataset.lst, s = st(id); if (s.tm) return;
+    if (!canEdit(id)) return;                 // starting the clock claims the match like a first point
+    s.tm = Date.now(); save(); push(id); ADM() && ADM().queue(id, { Note: tagNote(AG.APP.matchById[id], s) }); draw(id);
   });
   document.addEventListener('contextmenu', e => { if (e.target.closest('.ls-timer')) e.preventDefault(); });
 

@@ -150,7 +150,7 @@ function buildModel(raw) {
     const p1 = str(o['Player 1']), p2 = str(o['Player 2']), pos = str(o['Draw position']);
     const named = !!(p1 || p2);
     return { id: str(o['Team ID']), level: str(o['Level']), category: str(o['Category']), pos, seed: str(o['Seed']),
-      p1, p2, named, name: named ? [p1, p2].filter(Boolean).join(' / ') : `Pair ${pos}`, status: str(o['Status']), note: str(o['Note']).replace(/\s*\[(LIVE|TIME):[^\]]*\]/g, '').trim() };
+      p1, p2, named, name: named ? [p1, p2].filter(Boolean).join(' / ') : `Pair ${pos}`, status: str(o['Status']), note: str(o['Note']).replace(/\s*\[(LIVE|TIME|T0):[^\]]*\]/g, '').trim() };
   });
   A.teamById = {}; A.teams.forEach(t => { A.teamById[t.id] = t; });
   A.matches = rowsToObjects(raw.matches, TAB_KEY.matches).filter(o => !(HIDE_PRO && HIDE_MATCHES.includes(str(o['Match ID'])))).map(o => {
@@ -159,7 +159,7 @@ function buildModel(raw) {
       date: normDate(o['Date']), start: normTime(o['Start']), end: normTime(o['End']), court: str(o['Court']),
       t1id: str(o['Team 1 ID']), t2id: str(o['Team 2 ID']), src1: str(o['Team 1 Source']), src2: str(o['Team 2 Source']),
       sets: SCORE_KEYS.map(([a, b], i) => ({ a: num(o[a]), b: num(o[b]), ta: num(o[`S${i + 1} TB T1`]), tb: num(o[`S${i + 1} TB T2`]) })), tb: { a: num(o['TB T1']), b: num(o['TB T2']) },
-      statusRaw: str(o['Status']), winnerRaw: num(o['Winner']), note: str(o['Note']).replace(/\s*\[(LIVE|TIME):[^\]]*\]/g, '').trim() };
+      statusRaw: str(o['Status']), winnerRaw: num(o['Winner']), t0: +((/\[T0:\s*(\d+)\]/.exec(str(o['Note'])) || [])[1] || 0), note: str(o['Note']).replace(/\s*\[(LIVE|TIME|T0):[^\]]*\]/g, '').trim() };
     m.fmt = formatOf(m); return m;
   });
   A.matches.sort(timeSort);
@@ -301,6 +301,9 @@ function scoreCells(m, k) {
   if (m.tb.a != null || m.tb.b != null) { const v = k === 1 ? m.tb.a : m.tb.b; out.push(`<span class="sb-set sb-stb"><small>TB</small>${v != null ? v : '-'}</span>`); }
   return out.join('');
 }
+// running match clock on the cards (start sent by the live board as [T0: ms] in Note)
+function runClock(t0) { const t = Math.max(0, Math.floor((Date.now() - t0) / 1000)), h = Math.floor(t / 3600), mm = Math.floor(t / 60) % 60, ss = t % 60, p = n => String(n).padStart(2, '0'); return (h ? h + ':' + p(mm) : p(mm)) + ':' + p(ss); }
+setInterval(() => document.querySelectorAll('.match-start.run').forEach(el => { const v = runClock(+el.dataset.t0), n = el.lastChild; if (n && n.nodeType === 3 && n.textContent !== v) n.textContent = v; }), 1000);
 // stopwatch shown on matches ended by the time limit (note starts 'Time limit reached')
 const TIMER_ICON = '<span class="timer-ic" tabindex="0" data-tip="Time limit"><svg role="img" aria-label="Ended on time limit" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2.5 2"></path><path d="M9.5 2.5h5"></path><path d="M12 2.5v2.5"></path></svg></span>';
 const stageLabel = m => `${m.level} ${m.category} · ${ROUND_NAME[m.round] || m.round}`;
@@ -323,7 +326,7 @@ function matchCardHtml(m, opts) {
   const tag = grp ? (opts.full ? `${m.level} ${m.category} ${grp}` : `${m.level} ${grp}`) : opts.full ? stageLabel(m) : `${m.level} · ${ROUND_SHORT[m.round] || m.round}`;
   // finished matches: only the status pill (no time, no court); others: court as a small silver label + time
   const dayTxt = opts.showDay ? shortDay(m.date) : '';
-  const timeHtml = done ? '' : hiddenDay(m) ? `<span class="match-start"><small>Sat 19 Dec</small>TBA</span>` : `<span class="match-start">${dayTxt ? `<small>${esc(dayTxt)}</small>` : ''}${esc(m.start)}</span>`;
+  const timeHtml = done ? '' : live && m.t0 ? `<span class="match-start run" data-t0="${m.t0}"><small>Playing</small>${runClock(m.t0)}</span>` : hiddenDay(m) ? `<span class="match-start"><small>Sat 19 Dec</small>TBA</span>` : `<span class="match-start">${dayTxt ? `<small>${esc(dayTxt)}</small>` : ''}${esc(m.start)}</span>`;
   const courtHtml = m.court && !done && !hiddenDay(m) ? `<span class="card-court">${esc(m.court)}</span>` : '';
   return `
     <div class="match-card ${m.category} ${['SQ', 'SF', '3P', 'F'].includes(m.round) ? 'rnd-' + m.round : ''} ${live ? 'live' : ''} ${done ? 'completed' : ''} ${next ? 'next' : ''} ${extra}" data-mid="${esc(m.id)}">
