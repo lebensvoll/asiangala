@@ -1,7 +1,7 @@
 /* =====================================================================
    ASIAN GALA — "Live score" tab (admin only, test). Big scoreboards for the
    semi-finals and finals, scored by hand.
-   Tap a cell = +1, hold it 3 s = −1.
+   Tap a cell = +1, hold it 2 s = −1.
    Points: 0 · 15 · 30 · 40 (golden point) — one more tap wins the game:
    games +1, points reset, serve passes to the other pair.
    At 6-6: tie-break to 7 (win by 2); super tie-break to 10 in the decider
@@ -92,7 +92,7 @@
   function brkHtml(id, s) {
     const b = s.brk; if (!b || !BRK[b.k]) return '';
     const left = brkLeft(b);
-    return `<button type="button" class="ls-brk k-${b.k}${left ? '' : ' up'}" data-lsx="${esc(id)}" title="Hold 3 s to close"><span class="ls-bl">${BRK[b.k][0]}</span><b>${clock(Math.ceil(left / 1000) * 1000)}</b><i class="ls-up">Time</i><span class="ls-hold"></span></button>`;
+    return `<button type="button" class="ls-brk k-${b.k}${left ? '' : ' up'}" data-lsx="${esc(id)}" title="Hold 2 s to close"><span class="ls-bl">${BRK[b.k][0]}</span><b>${clock(Math.ceil(left / 1000) * 1000)}</b><i class="ls-up">Time</i><span class="ls-hold"></span></button>`;
   }
   setInterval(() => document.querySelectorAll('.ls-brk').forEach(el => {
     const s = ALL[el.dataset.lsx]; if (!s || !s.brk) return;
@@ -145,7 +145,7 @@
     const c = ctrlOf(m);
     if (!c) { claim(m); return true; }
     if (c === role) return true;
-    ADM() && ADM().toast(`${c} is scoring this match · hold “Take control” 3 s`, true);
+    ADM() && ADM().toast(`${c} is scoring this match · hold “Take control” 2 s`, true);
     return false;
   }
   function push(id) {
@@ -167,8 +167,8 @@
   let last = { k: '', t: 0, snap: null }; const HOLDK = { t: null, b: null, skip: false };
   function tap(id, k, inc, dec) {
     const m = AG.APP.matchById[id], s = st(id), now = Date.now();
-    if (HOLDK.skip) { HOLDK.skip = false; return; }       // the click that ends a 3 s hold does nothing
-    if (dec === 'hold') {                                 // hold 3 s on a point / game tile = −1
+    if (HOLDK.skip) { HOLDK.skip = false; return; }       // the click that ends a 2 s hold does nothing
+    if (dec === 'hold') {                                 // hold 2 s on a point / game tile = −1
       s.hist.push(clone(s)); inc(m, s); if (s.brk && (s.brk.k === 'change' || s.brk.k === 'set') && s.brk.st > now - 5000) s.brk = null; save(); push(id); draw(id); return;
     } else {
       s.hist.push(clone(s)); if (s.hist.length > 200) s.hist.shift();
@@ -226,14 +226,14 @@
     const round = AG.ROUND_NAME[m.round] || m.round;
     const f = fmt(m);
     return `<article class="ls-card ${esc(m.category)} rnd-${esc(m.round)} lv-${esc(m.level)}${locked ? ' locked' : ''}" id="ls-${esc(m.id)}">
-      <header class="ls-head"><span class="ls-tl"><img class="ls-logo" src="logo.png" alt="Asian Gala"><span class="ls-title lvl-${esc(m.level)}" style="${shine(m.id)}">${esc(m.level)} ${esc(m.category)} · ${esc(round)}</span></span>${(() => { const ps = pointState(m, s); return ps ? `<span class="ls-mp ${ps}">${ps === 'match' ? 'Match point' : 'Set point'}</span>` : ''; })()}${brkHtml(m.id, s)}<button type="button" class="ls-timer" data-lst="${esc(m.id)}" data-run="${s.tm ? 1 : 0}" title="Tap to start · hold 4 s to reset"><img class="ls-st" src="sterling_white.png" alt="Sterling"><b>${tval(s)}</b><span class="ls-hold"></span></button></header>
+      <header class="ls-head"><span class="ls-tl"><img class="ls-logo" src="logo.png" alt="Asian Gala"><span class="ls-title lvl-${esc(m.level)}" style="${shine(m.id)}">${esc(m.level)} ${esc(m.category)} · ${esc(round)}</span></span>${(() => { const ps = pointState(m, s); return ps ? `<span class="ls-mp ${ps}">${ps === 'match' ? 'Match point' : 'Set point'}</span>` : ''; })()}${brkHtml(m.id, s)}<button type="button" class="ls-timer" data-lst="${esc(m.id)}" data-run="${s.tm ? 1 : 0}" title="Tap to start · hold 3 s to reset"><img class="ls-st" src="sterling_white.png" alt="Sterling"><b>${tval(s)}</b><span class="ls-hold"></span></button></header>
       <div class="ls-board${win3 ? ' has-tb' : ''}">
         <div class="ls-main">
           ${row(0)}${row(1)}
         </div>${tbWin}
       </div>
-      <footer class="ls-foot"><span class="ls-fmt"><span class="ls-ref${mine ? ' mine' : ctrl ? ' other' : ''}">${ctrl ? esc(ctrl) : 'No referee yet'}</span>${locked ? `<button type="button" class="ls-take" data-ltk="${esc(m.id)}" title="Hold 3 s">Take control<span class="ls-hold"></span></button>` : ''}${ADM() ? `<button type="button" class="ls-form" data-lform="${esc(m.id)}">Score</button>` : ''}${done ? ' <b>Match finished</b>' : ''}</span>
-        <span class="ls-tools"><button type="button" class="ls-ico" data-lsu="${m.id}" title="Hold 3 s to undo" aria-label="Undo (hold 3 seconds)"><svg class="ls-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 7H4V2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.6 7A8 8 0 1 1 4 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button type="button" class="ls-ico ls-md" data-lsk="medical" data-lid="${m.id}" title="Hold 3 s: medical time-out (5 min)" aria-label="Medical time-out (hold 3 seconds)"><svg class="ls-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></button><button type="button" class="ls-ico ls-tc" data-lsk="technical" data-lid="${m.id}" title="Hold 3 s: technical break (5 min)" aria-label="Technical break (hold 3 seconds)"><svg class="ls-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L4 16.7 7.3 20l5.3-5.3a4 4 0 0 0 5.1-5.4l-2.5 2.5-2.4-.6-.6-2.4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></button><button type="button" class="ls-ico" data-lsr="${m.id}" title="Hold 5 s to reset the match" aria-label="Reset match (hold 5 seconds)"><svg class="ls-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></button></span></footer>
+      <footer class="ls-foot"><span class="ls-fmt"><span class="ls-ref${mine ? ' mine' : ctrl ? ' other' : ''}">${ctrl ? esc(ctrl) : 'No referee yet'}</span>${locked ? `<button type="button" class="ls-take" data-ltk="${esc(m.id)}" title="Hold 2 s">Take control<span class="ls-hold"></span></button>` : ''}${ADM() ? `<button type="button" class="ls-form" data-lform="${esc(m.id)}">Score</button>` : ''}${done ? ' <b>Match finished</b>' : ''}</span>
+        <span class="ls-tools"><button type="button" class="ls-ico" data-lsu="${m.id}" title="Hold 2 s to undo" aria-label="Undo (hold 2 seconds)"><svg class="ls-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 7H4V2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.6 7A8 8 0 1 1 4 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button type="button" class="ls-ico ls-md" data-lsk="medical" data-lid="${m.id}" title="Hold 2 s: medical time-out (5 min)" aria-label="Medical time-out (hold 2 seconds)"><svg class="ls-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></button><button type="button" class="ls-ico ls-tc" data-lsk="technical" data-lid="${m.id}" title="Hold 2 s: technical break (5 min)" aria-label="Technical break (hold 2 seconds)"><svg class="ls-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L4 16.7 7.3 20l5.3-5.3a4 4 0 0 0 5.1-5.4l-2.5 2.5-2.4-.6-.6-2.4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></button><button type="button" class="ls-ico" data-lsr="${m.id}" title="Hold 3 s to reset the match" aria-label="Reset match (hold 3 seconds)"><svg class="ls-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></button></span></footer>
     </article>`;
   }
   function draw(id) {
@@ -263,7 +263,7 @@
     if (!list.length) { wrap.innerHTML = '<p class="panel-note">No semi-finals or finals for this filter.</p>'; return; }
     const days = [...new Set(list.map(m => m.date))];
     const helpOpen = !!(wrap.querySelector('details.ls-help') || {}).open;
-    wrap.innerHTML = `<details class="panel-note ls-help"${helpOpen ? ' open' : ''}><summary>How the live scoreboard works</summary><p>Test · saved on this device only. Referee = Main referee (organiser) or “Referee” + the first letter of the device name in Settings. The first point you enter makes you the referee of that match; others see it read-only and can hold “Take control” 3 s. Games, sets and tie-breaks go to the sheet (public site); points and timers stay on this device. <b>Tap</b> = +1 · <b>hold a tile 3 s</b> = −1. Hold ↶ 3 s to undo, hold ⟳ 5 s to reset a match, hold ✚ / 🔧 3 s for a medical time-out / technical break (5 min). Changeover (90 s after every odd game; 30 s at 1-0 in the 2nd and 3rd set) and set break (3 min) start by themselves 5 s after the score. Hold the break bubble 3 s to close it. Tap PTS to score a point (40 + point = game, serve passes). At 6-6 a tie-break window opens on the right; at one set all, the STB window. Tap a set to fix games. Tap left of the names to change the server. Tap a scoreboard to bring it to the front.</p></details>` +
+    wrap.innerHTML = `<details class="panel-note ls-help"${helpOpen ? ' open' : ''}><summary>How the live scoreboard works</summary><p>Test · saved on this device only. Referee = Main referee (organiser) or “Referee” + the first letter of the device name in Settings. The first point you enter makes you the referee of that match; others see it read-only and can hold “Take control” 2 s. Games, sets and tie-breaks go to the sheet (public site); points and timers stay on this device. <b>Tap</b> = +1 · <b>hold a tile 2 s</b> = −1. Hold ↶ 2 s to undo, hold ⟳ 3 s to reset a match, hold ✚ / 🔧 2 s for a medical time-out / technical break (5 min). Changeover (90 s after every odd game; 30 s at 1-0 in the 2nd and 3rd set) and set break (3 min) start by themselves 5 s after the score. Hold the break bubble 2 s to close it. Tap PTS to score a point (40 + point = game, serve passes). At 6-6 a tie-break window opens on the right; at one set all, the STB window. Tap a set to fix games. Tap left of the names to change the server. Tap a scoreboard to bring it to the front.</p></details>` +
       days.map(d => `<h2 class="ls-day">${esc(U.dayLabel ? U.dayLabel(d) : d)}</h2><div class="ls-grid">${list.filter(m => m.date === d).map(card).join('')}</div>`).join('');
     if (FOCUS) { const fresh = document.querySelector('#liveScoreList #ls-' + CSS.escape(FOCUS.id)), st_ = document.querySelector('#lsFocus .lsf-stage');
       if (fresh && st_) { const ph = document.createElement('div'); ph.className = 'ls-ph'; ph.style.height = fresh.offsetHeight + 'px'; fresh.replaceWith(ph); FOCUS.ph = ph; st_.innerHTML = ''; st_.appendChild(fresh); }
@@ -281,19 +281,19 @@
       if (k[0] === 'g') { const i = +k[1], side = +k[2]; tap(id, k, (m, s) => game(m, s, i, side, 1), (m, s) => game(m, s, i, side, -1)); return; }
     }
   });
-  // ---------------------------------------------------------- hold a point / game tile 3 s = −1
+  // ---------------------------------------------------------- hold a point / game tile 2 s = −1
   document.addEventListener('pointerdown', e => {
     const b = e.target.closest('[data-ls]'); if (!b) return; const k = b.dataset.k, id = b.dataset.ls;
     HOLDK.skip = false;
     if (k[0] !== 'p' && k[0] !== 'g') return;
     if (ctrlOf(AG.APP.matchById[id] || {}) && ctrlOf(AG.APP.matchById[id]) !== myRole()) return;
-    b.style.setProperty('--hold', '3000ms'); b.classList.add('holding'); HOLDK.b = b;
+    b.style.setProperty('--hold', '2000ms'); b.classList.add('holding'); HOLDK.b = b;
     HOLDK.t = setTimeout(() => {
       HOLDK.t = null; b.classList.remove('holding'); HOLDK.skip = false;
       if (k[0] === 'p') { const side = +k[1]; tap(id, k, (m, s) => unpoint(m, s, side), 'hold'); }
       else { const i = +k[1], side = +k[2]; tap(id, k, (m, s) => game(m, s, i, side, -1), 'hold'); }
       HOLDK.skip = true;   // swallow the click that ends this hold; cleared on the next press
-    }, 3000);
+    }, 2000);
   });
   // the 30 s sheet refresh must not rebuild the scoreboards under a finger: a tap or hold in progress would be lost
   let LAST_PTR = 0, WAIT = false;
@@ -305,11 +305,11 @@
   document.addEventListener('pointerleave', e => { if (HOLDK.b && e.target === HOLDK.b) stopK(); }, true);
   document.addEventListener('contextmenu', e => { if (e.target.closest('[data-ls]')) e.preventDefault(); });
 
-  // ---------------------------------------------------------- hold to confirm: Undo 3 s, Reset 5 s
+  // ---------------------------------------------------------- hold to confirm: Undo 2 s, Reset 3 s
   let HB = null;
   document.addEventListener('pointerdown', e => {
     const b = e.target.closest('[data-lsu], [data-lsr], [data-lsk], [data-lsx], [data-ltk]'); if (!b) return;
-    const isR = 'lsr' in b.dataset, ms = isR ? 5000 : 3000, id = b.dataset.lsr || b.dataset.lsu || b.dataset.lid || b.dataset.lsx || b.dataset.ltk;
+    const isR = 'lsr' in b.dataset, ms = isR ? 3000 : 2000, id = b.dataset.lsr || b.dataset.lsu || b.dataset.lid || b.dataset.lsx || b.dataset.ltk;
     if ('ltk' in b.dataset) { if (!myRole()) { ADM() && ADM().toast('Enter your name / device in Settings first', true); return; } }
     else if (!canEdit(id)) return;
     b.style.setProperty('--hold', ms + 'ms'); b.classList.add('holding');
@@ -356,12 +356,12 @@
     openFocus(c.id.slice(3));
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && FOCUS) closeFocus(); });
-  // ---------------------------------------------------------- match timer: tap = start, hold 4 s = reset
+  // ---------------------------------------------------------- match timer: tap = start, hold 3 s = reset
   let HOLD = null, SKIP = false;
   document.addEventListener('pointerdown', e => {
     const b = e.target.closest('.ls-timer'); if (!b) return;
     b.classList.add('holding');
-    HOLD = { b, t: setTimeout(() => { const s = st(b.dataset.lst); delete s.tm; save(); SKIP = true; b.classList.remove('holding'); draw(b.dataset.lst); HOLD = null; }, 4000) };
+    HOLD = { b, t: setTimeout(() => { const s = st(b.dataset.lst); delete s.tm; save(); SKIP = true; b.classList.remove('holding'); draw(b.dataset.lst); HOLD = null; }, 3000) };
   });
   const cancelHold = () => { if (HOLD) { clearTimeout(HOLD.t); HOLD.b.classList.remove('holding'); HOLD = null; } };
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => document.addEventListener(ev, e => { if (HOLD && (ev !== 'pointerleave' || e.target === HOLD.b)) cancelHold(); }, true));
