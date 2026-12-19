@@ -79,9 +79,16 @@
       } catch (e) { syncing = false; setConn('err', String(e.message || e)); AG.rebuild(); if (manual) toast('Names not synced: ' + (e.message || e), true); return; }
     }
     for (const id of ids.filter(i => !names[i])) {
-      try { await post({ action: 'update', key: S.key, matchId: id, fields: edits[id].fields, source: S.device || 'admin.html' });
-        edits[id].synced = true; edits[id].syncedAt = Date.now(); ok++;
-        if (edits[id].live) { delete edits[id]; liveDone = true; }   // live-score writes: the sheet is the truth again once they are in
+      const sent = edits[id], fields = Object.assign({}, sent.fields);
+      try { await post({ action: 'update', key: S.key, matchId: id, fields, source: S.device || 'admin.html' });
+        ok++;
+        if (edits[id] !== sent) {                 // more taps arrived while this write was in flight: keep what is still unsent
+          const cur = edits[id]; Object.keys(fields).forEach(k => { if (String(cur.fields[k]) === String(fields[k])) delete cur.fields[k]; });
+          if (!Object.keys(cur.fields).length) { delete edits[id]; if (cur.live) liveDone = true; }
+        } else {
+          sent.synced = true; sent.syncedAt = Date.now();
+          if (sent.live) { delete edits[id]; liveDone = true; }   // live-score writes: the sheet is the truth again once they are in
+        }
         saveEdits();
       } catch (e) { syncing = false; setConn('err', String(e.message || e)); AG.rebuild(); if (manual) toast('Not synced: ' + (e.message || e), true); return; }
     }

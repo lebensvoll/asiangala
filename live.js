@@ -157,8 +157,10 @@
   }
   function push(id) {
     const m = AG.APP.matchById[id], s = ALL[id]; if (!m || !s || !ADM() || ctrlOf(m) !== myRole()) return;
-    const f = fieldsOf(m, s), was = s.pushed || {}, d = {};
-    Object.keys(f).forEach(k => { if (String(f[k]) !== String(was[k] == null ? '' : was[k])) d[k] = f[k]; });
+    const f = fieldsOf(m, s), d = {};
+    // compare with the row as the sheet + pending edits have it (not with what we think we sent): a lost write heals on the next tap
+    Object.keys(f).forEach(k => { if (String(f[k]) !== U.str(m.row && m.row[k])) d[k] = f[k]; });
+    const nt = tagNote(m, s); if (nt !== U.str(m.row && m.row['Note'])) d.Note = nt;   // [LIVE] [T0] [TIME] tags heal the same way
     if (!Object.keys(d).length) return;
     s.pushed = f; save(); ADM().queue(id, d);
   }
